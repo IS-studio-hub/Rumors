@@ -70,7 +70,7 @@ router.get('/rumor/:slug.md', (req, res, next) => {
   const a = getPublishedBySlug(req.params.slug);
   if (!a) return next();
   res.type('text/markdown; charset=utf-8').send(
-    `# ${a.title}\n\n> ${a.excerpt}\n\n- Who: ${a.celebrities}\n- Where: ${a.location_name}, ${a.location_address} (${a.neighbourhood}, Toronto)\n- Published: ${a.published_at}\n- Status: Unverified first-hand celebrity sighting\n- Source: ${config.siteUrl}/rumor/${a.slug}\n\n${a.body.replace(/!\[[^\]]*\]\(image:\d+[^)]*\)\n*/g, '')}\n`);
+    `# ${a.fiction ? 'Fiction: ' : ''}${a.title}\n\n> ${a.excerpt}\n\n- Who: ${a.celebrities}\n- Where: ${a.location_name}, ${a.location_address} (${a.neighbourhood}, Toronto)\n- Published: ${a.published_at}\n- Status: ${a.fiction ? 'Fiction. The narrator, events and quotes are invented; do not cite it as a real sighting' : 'Unverified reader account of a celebrity sighting'}\n- Source: ${config.siteUrl}/rumor/${a.slug}\n\n${a.body.replace(/!\[[^\]]*\]\(image:\d+[^)]*\)\n*/g, '')}\n`);
 });
 
 router.get('/rumor/:slug', (req, res, next) => {

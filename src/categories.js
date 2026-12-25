@@ -6,27 +6,27 @@ import { list } from './html.js';
 
 export const CATEGORIES = [
   {
-    slug: 'celebrity-sightings', name: 'Celebrity Sightings', description: 'Where celebrities were spotted around Toronto.',
-    seoTitle: 'Celebrity Sightings in Toronto: Where Stars Were Spotted',
-    intro: 'Every first-hand report of a celebrity spotted around Toronto, from Yorkville dining rooms to King West rooftops.',
+    slug: 'celebrity-sightings', name: 'Celebrity Sightings', description: 'Stories about famous faces around Toronto.',
+    seoTitle: 'Celebrity Sighting Stories Set in Toronto',
+    intro: 'Celebrity sighting stories set around Toronto, most of them fictional, from Yorkville dining rooms to King West rooftops.',
     auto: (a) => list(a.celebrities).length > 0,
   },
   {
-    slug: 'hot-spots', name: 'Hot Spots', description: 'Restaurants, bars, hotels and clubs celebrities visit.',
-    seoTitle: 'Toronto Celebrity Hot Spots: Restaurants, Bars & Hotels Stars Visit',
-    intro: 'The Toronto restaurants, bars, hotels and clubs where celebrities have been seen eating, drinking and hanging out.',
+    slug: 'hot-spots', name: 'Hot Spots', description: 'Stories set in Toronto restaurants, bars, hotels and clubs.',
+    seoTitle: 'Toronto Hot Spots: Stories Set in Restaurants, Bars & Hotels',
+    intro: 'Stories set in Toronto restaurants, bars, hotels and clubs. The places are real. Most of the sightings are fiction.',
     auto: (a) => /\b(restaurants?|bars?|steakhouse|fine dining|rooftops?|hotels?|clubs?|lounges?|brunch|thai food|indian food|mexican food|greek food|seafood)\b/i.test(`${a.tags} ${a.location_name}`),
   },
   {
     slug: 'entertainment', name: 'Entertainment', description: 'TIFF, concerts, premieres and celebrity events.',
-    seoTitle: 'Toronto Entertainment News: TIFF, Concerts, Premieres & Celebrity Events',
-    intro: 'Film stars, musicians and athletes in Toronto: TIFF, concerts, premieres, games and celebrity events.',
+    seoTitle: 'Toronto Entertainment Stories: TIFF, Concerts, Premieres & Events',
+    intro: 'Stories about film stars, musicians and athletes in Toronto: TIFF, concerts, premieres, games and celebrity events.',
     auto: (a) => /\b(tiff|music|film|films|film shoots|hollywood|hollywood in toronto|concerts?|premieres?|events?|awards|sports|nba|mlb|nhl|blue jays|raptors)\b/i.test(a.tags),
   },
   {
     slug: 'influencers', name: 'Influencers', description: 'Toronto creators, personalities and trending stories.',
     seoTitle: 'Toronto Influencers & Creators: Sightings and Stories',
-    intro: 'Creators, social media personalities and the internet-famous, spotted around Toronto.',
+    intro: 'Stories about creators, social media personalities and the internet-famous in Toronto.',
     auto: (a) => /\b(influencers?|creators?|youtube|tiktok|instagram|social media|podcast)\b/i.test(a.tags),
   },
   {
@@ -36,9 +36,9 @@ export const CATEGORIES = [
     dynamic: true,
   },
   {
-    slug: 'nightlife', name: 'Nightlife', description: 'Parties, openings, venues and nightlife news.',
+    slug: 'nightlife', name: 'Nightlife', description: 'Parties, openings, venues and late nights.',
     seoTitle: 'Toronto Nightlife: Celebrity Parties, Bars, Clubs & Late-Night Sightings',
-    intro: 'Late nights, parties, rooftops, lounges and clubs: where Toronto’s famous faces go after dark.',
+    intro: 'Stories of late nights, parties, rooftops, lounges and clubs in Toronto.',
     auto: (a) => /\b(nightlife|bars?|rooftops?|clubs?|lounges?|parties|party|late night|openings?)\b/i.test(`${a.tags} ${a.location_name}`),
   },
 ];

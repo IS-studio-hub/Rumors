@@ -4,7 +4,7 @@ import express from 'express';
 import compression from 'compression';
 import path from 'node:path';
 import { config, ROOT, UPLOAD_DIR } from './src/config.js';
-import './src/db.js';
+import { clearSampleComments } from './src/db.js';
 import { securityHeaders, loadSession } from './src/security.js';
 import { ensureBrandAssets } from './src/brand.js';
 import { bootstrapAdmin } from './scripts/create-admin.js';
@@ -17,6 +17,10 @@ import { startAutomation } from './src/automation.js';
 
 await ensureBrandAssets();
 importContentIfEmpty();
+if (config.isProd) { // sample comments are for local testing only
+  const n = clearSampleComments();
+  if (n) console.log(`Removed ${n} sample comments.`);
+}
 await bootstrapAdmin();
 
 const app = express();

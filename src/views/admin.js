@@ -103,7 +103,7 @@ export function dashboardPage(req, res, { articles, totals, filter, q }) {
         <td class="title-cell">
           ${img ? html`<img src="${imageUrl(img, JSON.parse(img.widths)[0])}" alt="" width="64" height="40" loading="lazy">` : html`<span class="noimg" aria-hidden="true"></span>`}
           <div><a href="/admin/articles/${a.id}/edit"><strong>${a.title}</strong></a>
-          <small>${a.location_name || 'No location'} · ${a.published_at ? formatDate(a.published_at) : 'unscheduled'}${a.featured ? ' · ★ featured' : ''}</small></div>
+          <small>${a.location_name || 'No location'} · ${a.published_at ? formatDate(a.published_at) : 'unscheduled'}${a.featured ? ' · ★ featured' : ''}${a.fiction ? ' · fiction' : ''}</small></div>
         </td>
         <td><span class="pill pill-${a.status}">${a.status}</span></td>
         <td class="num">${a.views.toLocaleString('en-CA')}</td>
@@ -177,6 +177,8 @@ export function editorPage(req, res, { a, error }) {
           <div class="field"><label for="published_at">Publish date &amp; time</label>
             <input id="published_at" name="published_at" type="datetime-local" value="${local}"><p class="help">Blank = now. Future date = scheduled.</p></div>
           <label class="check"><input type="checkbox" name="featured" value="1" ${a.featured ? html`checked` : ''}> ★ Featured (ranking boost)</label>
+          <label class="check"><input type="checkbox" name="fiction" value="1" ${a.fiction ? html`checked` : ''}> Label as fiction</label>
+          <p class="help">Keep this on for any invented or AI-written story. Turn it off only for a real account from a reader.</p>
           <div class="field"><label for="author_name">Author name</label><input id="author_name" name="author_name" maxlength="80" value="${a.author_name}"></div>
           <button class="btn btn-primary btn-block" type="submit">${isNew ? 'Create article' : 'Save changes'}</button>
         </section>

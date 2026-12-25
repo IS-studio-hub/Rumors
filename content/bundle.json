@@ -20,7 +20,7 @@
    "status": "published",
    "featured": 1,
    "views": 0,
-   "comments_count": 4,
+   "comments_count": 0,
    "published_at": "2026-11-24T22:57:00.000Z",
    "created_at": "2026-11-25T03:57:56.298Z",
    "updated_at": "2026-11-25T04:21:55.229Z",
@@ -45,7 +45,7 @@
    "status": "published",
    "featured": 0,
    "views": 0,
-   "comments_count": 5,
+   "comments_count": 0,
    "published_at": "2026-11-24T16:57:00.000Z",
    "created_at": "2026-11-25T03:57:56.508Z",
    "updated_at": "2026-11-25T04:20:57.438Z",
@@ -70,7 +70,7 @@
    "status": "published",
    "featured": 0,
    "views": 0,
-   "comments_count": 4,
+   "comments_count": 0,
    "published_at": "2026-11-23T21:57:00.000Z",
    "created_at": "2026-11-25T03:57:56.714Z",
    "updated_at": "2026-11-25T04:24:17.654Z",
@@ -95,7 +95,7 @@
    "status": "published",
    "featured": 0,
    "views": 0,
-   "comments_count": 4,
+   "comments_count": 0,
    "published_at": "2026-11-23T01:57:00.000Z",
    "created_at": "2026-11-25T03:57:56.857Z",
    "updated_at": "2026-11-25T05:25:03.767Z",
@@ -120,7 +120,7 @@
    "status": "published",
    "featured": 0,
    "views": 0,
-   "comments_count": 5,
+   "comments_count": 0,
    "published_at": "2026-11-22T00:57:00.000Z",
    "created_at": "2026-11-25T03:57:57.006Z",
    "updated_at": "2026-11-25T04:28:32.803Z",
@@ -145,7 +145,7 @@
    "status": "published",
    "featured": 0,
    "views": 0,
-   "comments_count": 4,
+   "comments_count": 0,
    "published_at": "2026-11-25T04:37:48.561Z",
    "created_at": "2026-11-25T04:33:41.321Z",
    "updated_at": "2026-11-25T04:37:48.561Z",
@@ -170,7 +170,7 @@
    "status": "published",
    "featured": 0,
    "views": 0,
-   "comments_count": 4,
+   "comments_count": 0,
    "published_at": "2026-11-25T04:37:48.561Z",
    "created_at": "2026-11-25T04:34:54.945Z",
    "updated_at": "2026-11-25T04:37:48.561Z",
@@ -195,7 +195,7 @@
    "status": "published",
    "featured": 0,
    "views": 0,
-   "comments_count": 4,
+   "comments_count": 0,
    "published_at": "2026-11-25T04:37:48.561Z",
    "created_at": "2026-11-25T04:36:57.096Z",
    "updated_at": "2026-11-25T04:37:48.561Z",
@@ -220,7 +220,7 @@
    "status": "published",
    "featured": 0,
    "views": 0,
-   "comments_count": 5,
+   "comments_count": 0,
    "published_at": "2026-11-25T04:39:00.000Z",
    "created_at": "2026-11-25T04:39:49.077Z",
    "updated_at": "2026-11-25T04:41:13.080Z",
@@ -245,7 +245,7 @@
    "status": "published",
    "featured": 0,
    "views": 0,
-   "comments_count": 4,
+   "comments_count": 0,
    "published_at": "2026-11-25T04:40:00.000Z",
    "created_at": "2026-11-25T04:40:44.104Z",
    "updated_at": "2026-11-25T04:41:30.582Z",
@@ -270,7 +270,7 @@
    "status": "published",
    "featured": 0,
    "views": 0,
-   "comments_count": 5,
+   "comments_count": 0,
    "published_at": "2026-11-25T04:42:00.000Z",
    "created_at": "2026-11-25T04:42:38.599Z",
    "updated_at": "2026-11-25T04:45:58.615Z",
@@ -295,7 +295,7 @@
    "status": "published",
    "featured": 0,
    "views": 0,
-   "comments_count": 4,
+   "comments_count": 0,
    "published_at": "2026-11-25T04:47:00.000Z",
    "created_at": "2026-11-25T04:47:19.424Z",
    "updated_at": "2026-11-25T04:47:41.367Z",
@@ -320,7 +320,7 @@
    "status": "published",
    "featured": 0,
    "views": 0,
-   "comments_count": 5,
+   "comments_count": 0,
    "published_at": "2026-11-25T04:49:00.000Z",
    "created_at": "2026-11-25T04:49:18.570Z",
    "updated_at": "2026-11-25T05:22:08.236Z",
@@ -536,519 +536,5 @@
    "updated_at": "2026-11-25T15:47:05.337Z"
   }
  ],
- "comments": [
-  {
-   "id": 1,
-   "article_id": 1,
-   "name": "Lucia M",
-   "body": "The tiramisu part made me laugh out loud. ANOTHER ONE",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-24T23:51:48.524Z"
-  },
-  {
-   "id": 2,
-   "article_id": 1,
-   "name": "yorkvillegrump",
-   "body": "Sotto Sotto is the last place I would expect him. Not buying it.",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-24T23:54:49.678Z"
-  },
-  {
-   "id": 3,
-   "article_id": 1,
-   "name": "Teresa",
-   "body": "My cousin works on Avenue Rd and said there were SUVs outside that week, so who knows!",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T02:09:41.643Z"
-  },
-  {
-   "id": 4,
-   "article_id": 1,
-   "name": "Mo",
-   "body": "lol the sister giving her that look is the realest part",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:25:23.288Z"
-  },
-  {
-   "id": 5,
-   "article_id": 2,
-   "name": "kenergy_416",
-   "body": "the birthday sash detail is sending me. happy birthday to your cousin",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-24T18:53:49.348Z"
-  },
-  {
-   "id": 6,
-   "article_id": 2,
-   "name": "Brittany",
-   "body": "I was at Bisha that night!! There was definitely a buzz on the rooftop",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-24T19:25:14.953Z"
-  },
-  {
-   "id": 7,
-   "article_id": 2,
-   "name": "Darren P.",
-   "body": "Every week somebody \"sees\" Ryan Gosling in Toronto. He can not be in this many places.",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T00:05:34.720Z"
-  },
-  {
-   "id": 8,
-   "article_id": 2,
-   "name": "sam",
-   "body": "pics or it didnt happen",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T03:05:52.547Z"
-  },
-  {
-   "id": 9,
-   "article_id": 2,
-   "name": "Joanne W",
-   "body": "Honestly sounds just like him. He always seems so low key.",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T03:13:04.615Z"
-  },
-  {
-   "id": 10,
-   "article_id": 3,
-   "name": "Gord’s daughter",
-   "body": "Dad you forgot to mention you asked her if she was \"from the TV.\" Love you",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-24T00:21:15.083Z"
-  },
-  {
-   "id": 11,
-   "article_id": 3,
-   "name": "peamealfan",
-   "body": "Carousel Bakery line is undefeated. Even celebs have to wait lol",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-24T04:27:38.372Z"
-  },
-  {
-   "id": 12,
-   "article_id": 3,
-   "name": "Ashley R",
-   "body": "Dip It Low was my JAM in grade 8. I would have passed out",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-24T19:40:25.897Z"
-  },
-  {
-   "id": 13,
-   "article_id": 3,
-   "name": "Kev",
-   "body": "Kind of a stretch calling this a celebrity sighting when the guy did not know who she was",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-24T20:08:59.016Z"
-  },
-  {
-   "id": 14,
-   "article_id": 4,
-   "name": "xo_tilldeath",
-   "body": "If it was him he wants privacy. Let the man eat his croquetas",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-23T08:03:48.120Z"
-  },
-  {
-   "id": 15,
-   "article_id": 4,
-   "name": "Nadia’s roommate",
-   "body": "For the record I still say 40 percent",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-23T19:13:56.484Z"
-  },
-  {
-   "id": 16,
-   "article_id": 4,
-   "name": "Matt C",
-   "body": "This is basically \"I saw a tall guy in a jacket.\" Come on.",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-24T07:54:15.866Z"
-  },
-  {
-   "id": 17,
-   "article_id": 4,
-   "name": "Priyanka",
-   "body": "Raval at midnight on a Friday is so him tho",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-24T15:51:15.668Z"
-  },
-  {
-   "id": 18,
-   "article_id": 5,
-   "name": "Chantal",
-   "body": "Walking into the sign is exactly what I would do. Respect for admitting it",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-22T01:13:52.479Z"
-  },
-  {
-   "id": 19,
-   "article_id": 5,
-   "name": "raptorsfan4life",
-   "body": "Raps over Philly this year. Tell Will I said that",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-22T04:50:18.075Z"
-  },
-  {
-   "id": 20,
-   "article_id": 5,
-   "name": "Steve O",
-   "body": "Distillery gets film crews every week, this one actually makes sense",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-23T14:44:39.555Z"
-  },
-  {
-   "id": 21,
-   "article_id": 5,
-   "name": "jen.b",
-   "body": "Not sure I believe this one. Feels a bit made up.",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-24T07:10:53.098Z"
-  },
-  {
-   "id": 22,
-   "article_id": 5,
-   "name": "Ben’s girlfriend",
-   "body": "Make that twelve people now. Sorry babe",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T00:57:45.302Z"
-  },
-  {
-   "id": 23,
-   "article_id": 6,
-   "name": "Erik S",
-   "body": "Hej från Uppsala! Love that he spoke Swedish with you",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:48:24.740Z"
-  },
-  {
-   "id": 24,
-   "article_id": 6,
-   "name": "Maya",
-   "body": "I was there. I can confirm I understood nothing and it was still amazing",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:48:31.601Z"
-  },
-  {
-   "id": 25,
-   "article_id": 6,
-   "name": "Lorraine",
-   "body": "He is very tall in real life, my friend met him once. The stairs detail checks out",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:49:23.384Z"
-  },
-  {
-   "id": 26,
-   "article_id": 6,
-   "name": "tomtom",
-   "body": "mild because he is Scandinavian lmao",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:51:38.133Z"
-  },
-  {
-   "id": 27,
-   "article_id": 7,
-   "name": "vinylhead_TO",
-   "body": "Side B request is elite. Whoever this is, they have taste",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:42:47.602Z"
-  },
-  {
-   "id": 28,
-   "article_id": 7,
-   "name": "Carmen",
-   "body": "Vinny is gorgeous, been twice. Did not see any celebs though",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:51:30.266Z"
-  },
-  {
-   "id": 29,
-   "article_id": 7,
-   "name": "Rich",
-   "body": "Angelina Jolie at a King West bar on a Saturday? Very doubtful.",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:55:02.106Z"
-  },
-  {
-   "id": 30,
-   "article_id": 7,
-   "name": "Dev P.",
-   "body": "Update: the selector told me she came back the next night. Still haven’t recovered",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:55:33.911Z"
-  },
-  {
-   "id": 31,
-   "article_id": 8,
-   "name": "Ximena",
-   "body": "¡Qué bonito! My family is from Antigua, this made me so happy",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:40:51.558Z"
-  },
-  {
-   "id": 32,
-   "article_id": 8,
-   "name": "Rob N.",
-   "body": "Can confirm. I was the husband. The fish really was life changing",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:42:18.334Z"
-  },
-  {
-   "id": 33,
-   "article_id": 8,
-   "name": "moviebuff_88",
-   "body": "Love this. He seems like one of the genuinely nice ones",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:48:31.303Z"
-  },
-  {
-   "id": 34,
-   "article_id": 8,
-   "name": "Andrea",
-   "body": "No photo, no proof. Sorry Carla, your mom is right",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:51:44.479Z"
-  },
-  {
-   "id": 35,
-   "article_id": 9,
-   "name": "Dre",
-   "body": "I am never washing this jersey. Ever.",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:40:03.596Z"
-  },
-  {
-   "id": 36,
-   "article_id": 9,
-   "name": "hoopsTO",
-   "body": "Basically a local is right. He went to school in Etobicoke!",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:42:54.047Z"
-  },
-  {
-   "id": 37,
-   "article_id": 9,
-   "name": "Paul G",
-   "body": "Warriors were in town that week so maybe, but this sounds a little too perfect",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:53:20.975Z"
-  },
-  {
-   "id": 38,
-   "article_id": 9,
-   "name": "Nina",
-   "body": "Silent H at 11:30 is always a vibe. Not surprised at all",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:54:42.365Z"
-  },
-  {
-   "id": 39,
-   "article_id": 9,
-   "name": "grumpy_jays_fan",
-   "body": "Who cares, he still dropped buckets on us",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:55:28.113Z"
-  },
-  {
-   "id": 40,
-   "article_id": 10,
-   "name": "Hannah’s roommate",
-   "body": "He was right about the bread. Best birthday ever",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:42:08.400Z"
-  },
-  {
-   "id": 41,
-   "article_id": 10,
-   "name": "Marcus T",
-   "body": "This is 100 percent on brand for him lol",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:46:22.516Z"
-  },
-  {
-   "id": 42,
-   "article_id": 10,
-   "name": "foodie_416",
-   "body": "Saving up two months for one dinner is too real",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:49:28.213Z"
-  },
-  {
-   "id": 43,
-   "article_id": 10,
-   "name": "Kelly",
-   "body": "Kind of a nothing story. Guy liked his steak, ok",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:54:24.409Z"
-  },
-  {
-   "id": 44,
-   "article_id": 11,
-   "name": "Simran",
-   "body": "Every aunty in Brampton is cheering for Pinky Aunty right now",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:43:50.477Z"
-  },
-  {
-   "id": 45,
-   "article_id": 11,
-   "name": "jonasfan2008",
-   "body": "NOT the 2008 bedroom posters. I felt that",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:44:51.968Z"
-  },
-  {
-   "id": 46,
-   "article_id": 11,
-   "name": "Raj",
-   "body": "\"Very good manners, that boy\" is the highest compliment possible from a desi mom",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:47:02.153Z"
-  },
-  {
-   "id": 47,
-   "article_id": 11,
-   "name": "Lindsay",
-   "body": "Cute but I think this one is a bit exaggerated",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:49:40.962Z"
-  },
-  {
-   "id": 48,
-   "article_id": 11,
-   "name": "Anjali R.",
-   "body": "Update: Pinky Aunty now tells everyone she \"works with\" Joe Jonas",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:49:50.089Z"
-  },
-  {
-   "id": 49,
-   "article_id": 12,
-   "name": "Liam from Sydney",
-   "body": "Go Souths! Love that he talked footy with your client",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:47:33.497Z"
-  },
-  {
-   "id": 50,
-   "article_id": 12,
-   "name": "BayStBro",
-   "body": "Milos at lunch is basically a Bay Street board meeting. Makes sense",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:47:46.942Z"
-  },
-  {
-   "id": 51,
-   "article_id": 12,
-   "name": "Heather",
-   "body": "The business outcome section is hilarious",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:53:30.054Z"
-  },
-  {
-   "id": 52,
-   "article_id": 12,
-   "name": "Craig",
-   "body": "Russell Crowe on Bay Street on a Thursday? I will believe it when I see it",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:54:08.467Z"
-  },
-  {
-   "id": 53,
-   "article_id": 13,
-   "name": "Gary",
-   "body": "For the record I know who he is NOW",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:50:17.706Z"
-  },
-  {
-   "id": 54,
-   "article_id": 13,
-   "name": "MoustacheMafia",
-   "body": "The little moustache next to the autograph is the best thing I have read all week",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:50:51.407Z"
-  },
-  {
-   "id": 55,
-   "article_id": 13,
-   "name": "Tanya",
-   "body": "Happy 35th Bev and Gary!! Frame that napkin",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:52:26.522Z"
-  },
-  {
-   "id": 56,
-   "article_id": 13,
-   "name": "jaysthoughts",
-   "body": "Nice story but I would rather hear about him hitting",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:54:51.993Z"
-  },
-  {
-   "id": 57,
-   "article_id": 13,
-   "name": "Sandra K",
-   "body": "Bev you are the fan we all aspire to be",
-   "status": "visible",
-   "visitor": "sample",
-   "created_at": "2026-11-25T04:55:02.334Z"
-  }
- ]
+ "comments": []
 }

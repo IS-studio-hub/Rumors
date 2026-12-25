@@ -72,7 +72,7 @@ router.get('/', (req, res) => {
 });
 
 const EMPTY = { id: 0, title: '', slug: '', excerpt: '', body: '', cover_image_id: null, location_name: '', location_address: '', neighbourhood: '',
-  celebrities: '', tags: '', categories: '', faq: '', meta_title: '', meta_description: '', author_name: 'Rumors Toronto', status: 'draft', featured: 0, published_at: '' };
+  celebrities: '', tags: '', categories: '', faq: '', meta_title: '', meta_description: '', author_name: 'Rumors Toronto', status: 'draft', featured: 0, fiction: 1, published_at: '' };
 
 router.get('/articles/new', (req, res) => send(res, editorPage(req, res, { a: EMPTY })));
 
@@ -110,13 +110,13 @@ async function readArticleForm(req, id = 0) {
     cover_image_id: cover, location_name: s(b.location_name, 120), location_address: s(b.location_address, 200),
     neighbourhood: s(b.neighbourhood, 80), celebrities: csvClean(b.celebrities), tags: csvClean(b.tags),
     faq: s(b.faq, 10000), meta_title: s(b.meta_title, 120), meta_description: s(b.meta_description, 300),
-    author_name: s(b.author_name, 80) || 'Rumors Toronto', status, featured: b.featured ? 1 : 0, published_at,
+    author_name: s(b.author_name, 80) || 'Rumors Toronto', status, featured: b.featured ? 1 : 0, fiction: b.fiction ? 1 : 0, published_at,
     categories: chosenCategories(b),
   };
 }
 
 const COLS = ['title', 'slug', 'excerpt', 'body', 'cover_image_id', 'location_name', 'location_address', 'neighbourhood', 'celebrities',
-  'tags', 'faq', 'meta_title', 'meta_description', 'author_name', 'status', 'featured', 'published_at', 'categories'];
+  'tags', 'faq', 'meta_title', 'meta_description', 'author_name', 'status', 'featured', 'fiction', 'published_at', 'categories'];
 const articleFields = multipart(upload.fields([{ name: 'cover_file', maxCount: 1 }]));
 
 router.post('/articles', articleFields, requireCsrf, async (req, res) => {
@@ -265,8 +265,8 @@ router.post('/submissions/:id/approve', requireCsrf, async (req, res, next) => {
   const story = s.story || '*(This tip was sent as a voice recording. Listen to it under Rumor tips and write the story here.)*';
   const firstSentence = (s.story.match(/^[^.!?\n]{10,220}[.!?]/) || [s.story.slice(0, 200)])[0];
   const title = `${s.celebrity} Spotted at ${s.location_name}`;
-  const info = db.prepare(`INSERT INTO articles (slug, title, excerpt, body, cover_image_id, location_name, location_address, neighbourhood, celebrities, author_name, status)
-    VALUES (?,?,?,?,?,?,?,?,?,?, 'draft')`).run(uniqueSlug(`${s.celebrity} spotted ${s.location_name} toronto`), title,
+  const info = db.prepare(`INSERT INTO articles (slug, title, excerpt, body, cover_image_id, location_name, location_address, neighbourhood, celebrities, author_name, fiction, status)
+    VALUES (?,?,?,?,?,?,?,?,?,?, 0, 'draft')`).run(uniqueSlug(`${s.celebrity} spotted ${s.location_name} toronto`), title,
     firstSentence || `A reader says they saw ${s.celebrity} at ${s.location_name}.`, story, cover, s.location_name, s.location_address, '',
     s.celebrity, s.name || 'A Rumors reader');
   db.prepare("UPDATE submissions SET status = 'approved', article_id = ? WHERE id = ?").run(info.lastInsertRowid, s.id);

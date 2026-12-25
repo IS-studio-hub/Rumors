@@ -246,3 +246,7 @@ figcaption { font-size: .82rem; color: var(--muted); margin-top: 8px; }
 .filed { margin: 24px 0 0; font-size: .9rem; color: var(--muted); }
 .filed a { color: var(--accent); font-weight: 700; }
 .more-cats { margin-top: 48px; }
+
+/* Fiction label */
+.fiction-badge { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font: 700 .7rem/1.5 var(--sans); letter-spacing: .04em; text-transform: uppercase; }
+.fiction-note { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin: 14px 0 0; }

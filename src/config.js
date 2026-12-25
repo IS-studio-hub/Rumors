@@ -31,7 +31,7 @@ export const config = {
   isProd: process.env.NODE_ENV === 'production',
   siteUrl: (process.env.SITE_URL || 'http://localhost:3000').replace(/\/+$/, ''),
   siteName: process.env.SITE_NAME || 'Rumors',
-  tagline: 'Toronto celebrity sightings, rumours & first-hand celeb spotting',
+  tagline: 'Fictional celebrity sightings set in real Toronto places, plus unverified reader tips',
   locale: 'en_CA',
   secret: loadSecret(),
   trustProxy: process.env.TRUST_PROXY || false,

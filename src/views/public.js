@@ -13,6 +13,8 @@ function stats(a) {
   <span class="stat"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v12H7l-3 3V4Z"/></svg>${plural(a.comments_count, 'comment')}</span>`;
 }
 
+const fictionBadge = (a) => (a.fiction ? html`<span class="fiction-badge">Fiction</span> ` : '');
+
 function celebChips(a, max = 3) {
   const names = list(a.celebrities).slice(0, max);
   if (!names.length) return '';
@@ -27,7 +29,7 @@ function card(a, { size = 'md', eager = false, headingLevel = 3 } = {}) {
       sizes: size === 'lg' ? '(max-width: 900px) 100vw, 860px' : '(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 380px',
       eager, alt: '' })}</a>` : ''}
     <div class="card-body">
-      <p class="kicker"><span class="pin" aria-hidden="true">●</span> ${a.location_name}${a.neighbourhood ? html` · ${a.neighbourhood}` : ''}</p>
+      <p class="kicker">${fictionBadge(a)}<span class="pin" aria-hidden="true">●</span> ${a.location_name}${a.neighbourhood ? html` · ${a.neighbourhood}` : ''}</p>
       ${raw(`<${h} class="card-title">`)}<a href="/rumor/${a.slug}">${a.title}</a>${raw(`</${h}>`)}
       ${size !== 'sm' ? html`<p class="card-excerpt">${a.excerpt}</p>` : ''}
       <p class="meta"><time datetime="${a.published_at}">${timeAgo(a.published_at)}</time> ${stats(a)}</p>
@@ -51,13 +53,13 @@ export function homePage(res, { ranked, celebs, page, pageCount, latestPage }) {
   const discussed = ranked.discussed.slice(0, 5);
   const isFirst = page === 1;
   const title = isFirst
-    ? 'Rumors | Toronto Celebrity Sightings, Celeb Rumours & Spotted in Toronto'
-    : `Latest Toronto Celebrity Rumours, Page ${page} | Rumors`;
+    ? 'Rumors | Fictional Celebrity Sightings Set in Toronto'
+    : `Latest Toronto Celebrity Stories, Page ${page} | Rumors`;
   const names = celebs.slice(0, 5).map((c) => c.name).join(', ');
-  const description = `First-hand Toronto celebrity sightings and rumours${names ? `: ${names} and more` : ''} spotted at real Toronto restaurants, hotels and bars. Ranked by what readers are talking about.`;
+  const description = `Fictional celebrity sighting stories set in real Toronto restaurants, hotels and bars${names ? `, featuring ${names} and more` : ''}, plus unverified reader tips.`;
 
   const body = html`
-  <h1 class="visually-hidden">Rumors: Toronto celebrity sightings and rumours</h1>
+  <h1 class="visually-hidden">Rumors: fictional celebrity sightings set in Toronto</h1>
   ${isFirst && hero ? html`
   <section class="wrap hero-grid" aria-labelledby="top-story">
     <div class="hero-main">
@@ -71,7 +73,7 @@ export function homePage(res, { ranked, celebs, page, pageCount, latestPage }) {
           <span class="rank" aria-hidden="true">${a.rank}</span>
           <div>
             <a class="rank-title" href="/rumor/${a.slug}">${a.title}</a>
-            <p class="meta">${a.location_name} · ${stats(a)}</p>
+            <p class="meta">${fictionBadge(a)}${a.location_name} · ${stats(a)}</p>
           </div>
         </li>`)}
       </ol>
@@ -83,7 +85,7 @@ export function homePage(res, { ranked, celebs, page, pageCount, latestPage }) {
 
   ${isFirst && celebs.length ? html`
   <section class="wrap spotted" aria-labelledby="spotted-h">
-    <h2 id="spotted-h" class="section-title">Who’s been spotted in Toronto</h2>
+    <h2 id="spotted-h" class="section-title">Who’s in the stories</h2>
     <ul class="chips chips-lg">${celebs.slice(0, 18).map((c) => html`<li><a class="chip" href="/tag/${c.slug}">${c.name} <span class="chip-count">${c.count}</span></a></li>`)}</ul>
   </section>` : ''}
 
@@ -101,15 +103,15 @@ export function homePage(res, { ranked, celebs, page, pageCount, latestPage }) {
 
   ${isFirst ? html`<section class="wrap about-box" aria-labelledby="about-h">
     <h2 id="about-h">What is Rumors?</h2>
-    <p><strong>Rumors</strong> is a Toronto celebrity-sighting site. Each post is a first-person account from someone who was there (a Yorkville restaurant during TIFF, a King West patio, a Queen West bar or a Leslieville brunch spot), describing which Canadian or international celebrity they believe they saw, what happened, and where it was. Posts are unverified rumours, written for entertainment, and ranked by how much Toronto is reading and talking about them.</p>
+    <p><strong>Rumors</strong> is a Toronto entertainment site. Stories marked <strong>Fiction</strong> are invented: the places are real, but the narrators, events and quotes are made up. Stories without that label come from readers and are unverified. Everything is ranked by how much people are reading and talking about it.</p>
   </section>` : ''}`;
 
   return layout(res, {
     title, description, path: page > 1 ? `/?page=${page}` : '/',
     schema: [
       { '@type': 'CollectionPage', '@id': `${abs('/')}#page`, url: abs('/'), name: title, description,
-        isPartOf: { '@id': `${config.siteUrl}/#website` }, about: { '@type': 'Thing', name: 'Toronto celebrity sightings' },
-        mainEntity: itemList(ranked.trending.slice(0, 10), 'Trending Toronto celebrity rumours') },
+        isPartOf: { '@id': `${config.siteUrl}/#website` }, about: { '@type': 'Thing', name: 'Fictional celebrity sightings in Toronto' },
+        mainEntity: itemList(ranked.trending.slice(0, 10), 'Trending Toronto celebrity stories') },
     ],
     head: html`${page < pageCount ? html`<link rel="next" href="/?page=${page + 1}">` : ''}${page > 1 ? html`<link rel="prev" href="${page === 2 ? '/' : `/?page=${page - 1}`}">` : ''}`,
     body,
@@ -127,12 +129,13 @@ function pager(page, count, base) {
 }
 
 export function tagPage(res, { label, slug, articles, isCeleb }) {
+  const allFiction = articles.every((a) => a.fiction);
   const title = isCeleb
-    ? `${label} Spotted in Toronto: ${label} Sightings & Rumours | Rumors`
-    : `${label}: Toronto Celebrity Sightings & Rumours | Rumors`;
+    ? `${label}: ${allFiction ? 'Fictional ' : ''}Toronto Stories | Rumors`
+    : `${label}: Toronto Celebrity Stories | Rumors`;
   const description = isCeleb
-    ? `Every ${label} sighting and rumour in Toronto reported by Rumors readers: where ${label} was spotted, what happened, and what people are saying. ${articles.length} ${articles.length === 1 ? 'story' : 'stories'}.`
-    : `Celebrity sightings and rumours tagged “${label}” in Toronto, ranked by reader engagement.`;
+    ? `${allFiction ? 'Fictional stories' : 'Fictional stories and unverified reader tips'} about ${label} in Toronto. ${articles.length} ${articles.length === 1 ? 'story' : 'stories'}.`
+    : `${allFiction ? 'Fictional celebrity stories' : 'Fictional celebrity stories and unverified reader tips'} tagged “${label}”, set in Toronto and ranked by reader engagement.`;
   return layout(res, {
     title, description, path: `/tag/${slug}`,
     schema: [
@@ -146,10 +149,8 @@ export function tagPage(res, { label, slug, articles, isCeleb }) {
       <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">${label}</li></ol></nav>
       <header class="tag-head">
         <p class="section-label">${isCeleb ? 'Celebrity' : 'Topic'}</p>
-        <h1>${isCeleb ? `${label} spotted in Toronto` : label}</h1>
-        <p class="lede">${isCeleb
-          ? `All the ${label} sightings and rumours Rumors readers have shared from around Toronto, ranked by what people are reading and talking about most.`
-          : description}</p>
+        <h1>${isCeleb ? `${label} in Toronto stories` : label}</h1>
+        <p class="lede">${description}</p>
       </header>
       <div class="grid">${articles.map((a, i) => card(a, { eager: i === 0, headingLevel: 2 }))}</div>
     </div>`,
@@ -164,13 +165,13 @@ export function articlePage(res, { a, comments, related, viewToken, commentToken
   const img = getImage(a.cover_image_id);
   const celebs = list(a.celebrities);
   const tags = list(a.tags);
-  const faq = parseFaq(a.faq);
+  const faq = a.fiction ? [] : parseFaq(a.faq); // no "where was X spotted?" answers on invented stories
   const cats = categoriesOf(a, new Set((extraTrendingIds || []))).map(bySlug);
   const realComments = comments.filter((c) => !c.sample).length;
   const url = abs(`/rumor/${a.slug}`);
   const text = markdownToText(a.body);
   const words = text.split(/\s+/).length;
-  const description = a.meta_description || a.excerpt;
+  const description = `${a.fiction ? 'Fiction: ' : ''}${a.meta_description || a.excerpt}`;
   const ogImg = img ? { url: imageUrl(img, JSON.parse(img.widths).at(-1)), width: img.width, height: img.height, alt: img.alt } : null;
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a.location_name}, ${a.location_address || 'Toronto, ON'}`)}`;
 
@@ -183,14 +184,14 @@ export function articlePage(res, { a, comments, related, viewToken, commentToken
   const schema = [
     {
       '@type': 'BlogPosting', '@id': `${url}#article`,
-      headline: a.title.slice(0, 110), description, url, mainEntityOfPage: url,
+      headline: `${a.fiction ? 'Fiction: ' : ''}${a.title}`.slice(0, 110), description, url, mainEntityOfPage: url,
       datePublished: a.published_at, dateModified: a.updated_at,
       author: { '@type': 'Person', name: a.author_name, url: abs('/') },
       publisher: { '@id': `${config.siteUrl}/#org` },
       isPartOf: { '@id': `${config.siteUrl}/#website` },
       inLanguage: 'en-CA', wordCount: words, articleSection: cats.length ? cats.map((c) => c.name) : 'Celebrity Sightings',
-      genre: 'Entertainment rumour (unverified first-hand account)',
-      keywords: [...celebs, ...tags, a.location_name, a.neighbourhood, 'Toronto', 'celebrity sighting', 'rumors'].filter(Boolean).join(', '),
+      genre: a.fiction ? 'Fiction' : 'Entertainment rumour (unverified reader account)',
+      keywords: [...celebs, ...tags, a.location_name, a.neighbourhood, 'Toronto', a.fiction ? 'fiction' : 'celebrity sighting', 'rumors'].filter(Boolean).join(', '),
       ...(ogImg ? { image: { '@type': 'ImageObject', url: abs(ogImg.url), width: ogImg.width, height: ogImg.height } } : {}),
       about: celebs.map((c) => ({ '@type': 'Person', name: c })),
       mentions: place ? [place] : undefined,
@@ -217,22 +218,23 @@ export function articlePage(res, { a, comments, related, viewToken, commentToken
     </ol></nav>
 
     <header class="article-head">
-      <p class="kicker"><span class="pin" aria-hidden="true">●</span> ${a.location_name}${a.neighbourhood ? html` · ${a.neighbourhood}` : ''}, Toronto</p>
+      <p class="kicker">${fictionBadge(a)}<span class="pin" aria-hidden="true">●</span> ${a.location_name}${a.neighbourhood ? html` · ${a.neighbourhood}` : ''}, Toronto</p>
       <h1 class="article-title">${a.title}</h1>
       <p class="lede">${a.excerpt}</p>
       <p class="byline">By <span>${a.author_name}</span> · <time datetime="${a.published_at}">${formatDate(a.published_at)}</time> · ${readingMinutes(text)} min read</p>
       <p class="meta">${stats(a)}</p>
+      ${a.fiction ? html`<p class="fiction-note"><strong>This story is fiction.</strong> The narrator, events and quotes are invented. ${celebs.length ? celebs.join(', ') : 'The people named'} and ${a.location_name || 'the venue'} had no part in it.</p>` : ''}
     </header>
 
     ${img ? html`<figure class="article-cover">${picture(img, { eager: true, sizes: '(max-width: 900px) 100vw, 860px' })}${img.credit ? html`<figcaption>${img.credit}</figcaption>` : ''}</figure>` : ''}
 
     <aside class="tldr" aria-label="Quick facts">
-      <h2>The rumour in 30 seconds</h2>
+      <h2>${a.fiction ? 'The story' : 'The rumour'} in 30 seconds</h2>
       <dl>
         ${celebs.length ? html`<div><dt>Who</dt><dd>${celebs.join(', ')}</dd></div>` : ''}
         <div><dt>Where</dt><dd>${a.location_name}${a.location_address ? html`, ${a.location_address}` : ''} (<a href="${mapUrl}" rel="noopener nofollow" target="_blank">map<span class="visually-hidden"> (opens Google Maps in a new tab)</span></a>)</dd></div>
         ${a.neighbourhood ? html`<div><dt>Neighbourhood</dt><dd>${a.neighbourhood}, Toronto</dd></div>` : ''}
-        <div><dt>Reported</dt><dd>${formatDate(a.published_at)}</dd></div>
+        <div><dt>${a.fiction ? 'Published' : 'Reported'}</dt><dd>${formatDate(a.published_at)}</dd></div>
       </dl>
       <p>${a.excerpt}</p>
     </aside>
@@ -249,11 +251,13 @@ export function articlePage(res, { a, comments, related, viewToken, commentToken
       <ul class="chips">${[...celebs, ...tags].map((t) => html`<li><a class="chip" href="/tag/${slugify(t)}">${t}</a></li>`)}</ul>
     </section>` : ''}
 
-    <p class="disclaimer">This is a personal, unverified account shared for entertainment. It has not been confirmed by ${celebs.length ? celebs.join(', ') : 'the people mentioned'}, their representatives, or ${a.location_name || 'the venue'}.</p>
+    <p class="disclaimer">${a.fiction
+      ? html`This is a work of fiction, written for entertainment. The events and quotes did not happen, and it is not endorsed by ${celebs.length ? celebs.join(', ') : 'the people mentioned'}, their representatives, or ${a.location_name || 'the venue'}.`
+      : html`This is a personal, unverified account shared for entertainment. It has not been confirmed by ${celebs.length ? celebs.join(', ') : 'the people mentioned'}, their representatives, or ${a.location_name || 'the venue'}.`}</p>
 
     <section class="comments" id="comments" aria-labelledby="comments-h">
       <h2 id="comments-h">${plural(a.comments_count, 'comment')}</h2>
-      <p class="hint">Were you there? Saw them somewhere else in Toronto? Spill.</p>
+      <p class="hint">${a.fiction ? 'What did you think of the story?' : 'Were you there? Saw them somewhere else in Toronto? Spill.'}</p>
       <div id="comment-status" role="status" aria-live="polite" class="${notice ? 'notice' : ''}">${notice || ''}</div>
       <form class="comment-form" method="post" action="/rumor/${a.slug}/comments" novalidate>
         <input type="hidden" name="token" value="${commentToken}">
@@ -281,12 +285,12 @@ export function articlePage(res, { a, comments, related, viewToken, commentToken
   </section>` : ''}`;
 
   return layout(res, {
-    title: `${a.meta_title || a.title} | Rumors`,
-    ogTitle: a.meta_title || a.title,
+    title: `${a.fiction ? 'Fiction: ' : ''}${a.meta_title || a.title} | Rumors`,
+    ogTitle: `${a.fiction ? 'Fiction: ' : ''}${a.meta_title || a.title}`,
     description, path: `/rumor/${a.slug}`, type: 'article', image: ogImg, schema,
     head: html`<meta property="article:published_time" content="${a.published_at}">
 <meta property="article:modified_time" content="${a.updated_at}">
-<meta property="article:section" content="Celebrity sightings">
+<meta property="article:section" content="${a.fiction ? 'Fiction' : 'Celebrity sightings'}">
 ${[...celebs, ...tags].map((t) => html`<meta property="article:tag" content="${t}">`)}
 <link rel="alternate" type="text/markdown" href="/rumor/${a.slug}.md" title="Markdown version">
 ${img ? html`<link rel="preload" as="image" imagesrcset="${raw(JSON.parse(img.widths).map((w) => `${imageUrl(img, w)} ${w}w`).join(', '))}" imagesizes="(max-width: 900px) 100vw, 860px" fetchpriority="high">` : ''}`,

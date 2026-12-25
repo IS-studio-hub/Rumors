@@ -153,6 +153,13 @@ if (!db.prepare('PRAGMA table_info(web_finds)').all().some((c) => c.name === 'me
   db.exec('ALTER TABLE web_finds ADD COLUMN mentions INTEGER NOT NULL DEFAULT 1');
 }
 
+// Fiction label. Stories are treated as invented unless they came from a reader's tip, so anything
+// new is labelled by default. Editors can change it per article.
+if (!db.prepare('PRAGMA table_info(articles)').all().some((c) => c.name === 'fiction')) {
+  db.exec(`ALTER TABLE articles ADD COLUMN fiction INTEGER NOT NULL DEFAULT 1;
+    UPDATE articles SET fiction = 0 WHERE id IN (SELECT article_id FROM submissions WHERE article_id IS NOT NULL)`);
+}
+
 export const getSetting = (key, fallback = '') => db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value ?? fallback;
 export const setSetting = (key, value) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value));
 
@@ -160,6 +167,14 @@ export const setSetting = (key, value) => db.prepare('INSERT INTO settings (key,
 export function refreshCommentCount(articleId) {
   db.prepare(`UPDATE articles SET comments_count =
     (SELECT COUNT(*) FROM comments WHERE article_id = ? AND status = 'visible') WHERE id = ?`).run(articleId, articleId);
+}
+
+/** Delete the made-up test comments (visitor = 'sample'). Real readers' comments are never touched. */
+export function clearSampleComments() {
+  const ids = db.prepare("SELECT DISTINCT article_id AS id FROM comments WHERE visitor = 'sample'").all();
+  const { changes } = db.prepare("DELETE FROM comments WHERE visitor = 'sample'").run();
+  for (const { id } of ids) refreshCommentCount(id);
+  return Number(changes);
 }
 
 export function tx(fn) {

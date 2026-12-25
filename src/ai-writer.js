@@ -51,11 +51,11 @@ const jobs = new Map(); // key -> { state: 'writing'|'done'|'error', articleId?,
 export const jobFor = (key) => jobs.get(key);
 export const anyWriting = () => [...jobs.values()].some((j) => j.state === 'writing');
 
-const SYSTEM = `You write for "Rumors", a Toronto celebrity-sighting site. Every story is a first-person account from a regular Torontonian who saw (or nearly saw) a celebrity somewhere in the city. The site labels all stories as unverified rumours.
+const SYSTEM = `You write for "Rumors", a Toronto celebrity-sighting site. Stories are first-person accounts of a regular Torontonian who saw (or nearly saw) a celebrity somewhere in the city. Stories written from a news lead are invented, and the site labels them as fiction. Stories written from a reader's tip are labelled as unverified: for those, use only what the reader told us and never add events, quotes or details about the celebrity.
 
 Voice and style:
 - Sound like a real person telling a friend, not a journalist or a press release. Specific, a little funny, a little self-deprecating. Vary sentence length. Short paragraphs.
-- Invent a narrator with a distinct personality and a pseudonym like "Priya S." or "Dave M." (first name + last initial). Give them a believable reason to be at the place.
+- For a news lead, invent a narrator with a distinct personality and a pseudonym like "Priya S." or "Dave M." (first name + last initial). Give them a believable reason to be at the place.
 - Never use the em dash or en dash characters. Use commas, periods or parentheses instead.
 - No clichés like "little did I know", "in today's fast-paced world", "a testament to". No hashtags or emoji.
 - 700 to 1000 words. Use 2 to 4 "## " subheadings. Markdown only (no HTML).
@@ -69,7 +69,7 @@ Safety rules (strict):
 - If the lead is weak, keep the story clearly framed as "I think it was them".
 - Facts about the venue must be real. If you can't confirm a detail, leave it out.
 
-FAQ: 3 or 4 questions a searcher might ask (for example "Has <celebrity> been to <venue>?", "Where is <venue>?", "What is <venue> known for?"), each with a 1 to 3 sentence answer that is honest about the sighting being unconfirmed.
+FAQ: 3 or 4 questions a searcher might ask (for example "Has <celebrity> been to <venue>?", "Where is <venue>?", "What is <venue> known for?"), each with a 1 to 3 sentence answer. For a news lead, answers must say plainly that the story is fiction and never suggest the sighting happened. For a reader's tip, say that it is unconfirmed.
 
 When you are done researching, call the save_article tool exactly once with the finished article. Do not write the article as plain text.`;
 
@@ -203,12 +203,12 @@ function insertDraft(a, lead, coverId) {
   const cats = a.categories.filter((s) => STORED.some((c) => c.slug === s));
   const body = stripCitations(a.body).replace(/\s*[—–]\s*/g, ', ').replace(/ ,/g, ',').trim();
   const info = db.prepare(`INSERT INTO articles (slug, title, excerpt, body, cover_image_id, location_name, location_address, neighbourhood,
-      celebrities, tags, categories, faq, meta_title, meta_description, author_name, status)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'draft')`).run(
+      celebrities, tags, categories, faq, meta_title, meta_description, author_name, fiction, status)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'draft')`).run(
     uniqueSlug(`${celebs[0] || 'celebrity'} ${a.location_name || 'toronto'}`), clean(a.title, 160), clean(a.excerpt, 300), body.slice(0, 60000), coverId,
     clean(a.location_name, 120), clean(a.location_address, 200), clean(a.neighbourhood, 80), celebs.join(', '),
     a.tags.map((t) => clean(t, 40)).filter(Boolean).slice(0, 8).join(', '), cats.join(', '), faq,
-    clean(a.meta_title, 70), clean(a.meta_description, 170), clean(lead.reporter || a.author_name, 60) || 'Rumors Toronto');
+    clean(a.meta_title, 70), clean(a.meta_description, 170), clean(lead.reporter || a.author_name, 60) || 'Rumors Toronto', lead.kind === 'tip' ? 0 : 1);
   return Number(info.lastInsertRowid);
 }
 
