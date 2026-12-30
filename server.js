@@ -38,7 +38,7 @@ const immutable = { maxAge: '1y', immutable: true, index: false, dotfiles: 'deny
 app.use('/uploads', express.static(UPLOAD_DIR, { ...immutable, fallthrough: false }));
 app.use(express.static(path.join(ROOT, 'public'), {
   index: false, dotfiles: 'deny',
-  setHeaders: (res, file) => res.set('Cache-Control', /\.(css|js)$/.test(file) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400'),
+  setHeaders: (res, file) => res.set('Cache-Control', path.basename(file) === 'sw.js' ? 'no-cache' : /\.(css|js)$/.test(file) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400'),
 }));
 
 app.use(express.urlencoded({ extended: false, limit: '200kb', parameterLimit: 100 }));

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { isIP } from 'node:net';
 import { promisify } from 'node:util';
 import { db } from './db.js';
 import { config } from './config.js';
@@ -27,7 +28,7 @@ export const safeEqual = (a, b) => {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 };
 
-/** Anonymous, daily-rotating visitor fingerprint. Raw IPs are never stored. */
+/** Anonymous, daily-rotating visitor fingerprint. Raw IPs are not stored here (only weekly-notification opt-ins keep one). */
 export function visitorId(req) {
   const day = new Date().toISOString().slice(0, 10);
   return hmac(`${day}|${req.ip}|${req.get('user-agent') || ''}`).slice(0, 32);
@@ -59,10 +60,28 @@ function parseCookies(req) {
   return out;
 }
 
-function setCookie(res, value, maxAgeMs) {
-  const attrs = [`${COOKIE}=${value}`, 'Path=/', 'HttpOnly', 'SameSite=Strict', `Max-Age=${Math.floor(maxAgeMs / 1000)}`];
+function setCookie(res, value, maxAgeMs, name = COOKIE) {
+  const attrs = [`${name}=${value}`, 'Path=/', 'HttpOnly', 'SameSite=Strict', `Max-Age=${Math.floor(maxAgeMs / 1000)}`];
   if (config.isProd) attrs.push('Secure');
   res.append('Set-Cookie', attrs.join('; '));
+}
+
+// ---------- Weekly notifications: random device id, set only after the visitor says Yes ----------
+const DEVICE_COOKIE = config.isProd ? '__Host-rumors_device' : 'rumors_device';
+export const deviceId = (req) => {
+  const v = parseCookies(req)[DEVICE_COOKIE];
+  return /^[\w-]{43}$/.test(v || '') ? v : null;
+};
+export function ensureDeviceId(req, res) {
+  const id = deviceId(req) || crypto.randomBytes(32).toString('base64url');
+  setCookie(res, id, 1000 * 60 * 60 * 24 * 365, DEVICE_COOKIE);
+  return id;
+}
+
+/** The visitor's address. Railway's proxy puts it in X-Real-IP (and overwrites anything a visitor sends). */
+export function clientIp(req) {
+  const real = process.env.RAILWAY_PROJECT_ID ? req.get('x-real-ip') : '';
+  return (isIP(real || '') ? real : req.ip || '').replace(/^::ffff:/, '');
 }
 
 export function createSession(res, userId) {

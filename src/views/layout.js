@@ -62,6 +62,7 @@ export function layout(res, o) {
 <meta name="theme-color" content="#111111">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="${asset('/css/site.css')}">
 <link rel="alternate" type="application/rss+xml" title="${config.siteName}: latest Toronto rumours" href="/feed.xml">
 <link rel="alternate" type="text/plain" title="LLM summary" href="/llms.txt">
@@ -89,6 +90,7 @@ ${o.head || ''}
     <a class="brand" href="/" aria-label="${config.siteName} home">Rumors<span class="brand-dot" aria-hidden="true">.</span></a>
     <p class="brand-tag">Toronto celeb stories, mostly fiction</p>
     <a class="btn-tip" href="/send-a-rumor">Send us a rumor</a>
+    <a class="btn-bell" href="/notifications" aria-label="Weekly notifications: turn on or off" title="Weekly notifications"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a6 6 0 0 0-6 6v4.6L4 16v1h16v-1l-2-3.4V8a6 6 0 0 0-6-6Zm-2.5 17a2.5 2.5 0 0 0 5 0h-5Z"/></svg></a>
   </div>
   <nav class="cat-nav" aria-label="Categories">
     <ul class="wrap">${CATEGORIES.map((c) => html`<li><a href="/category/${c.slug}" ${o.path === `/category/${c.slug}` ? html`aria-current="page"` : ''}>${c.name}</a></li>`)}</ul>
@@ -107,6 +109,7 @@ ${o.body}
     <nav aria-label="Footer">
       <ul class="footer-links">
         <li><a href="/">Latest rumours</a></li>
+        <li><a href="/notifications">Weekly notifications: on or off</a></li>
         <li><a href="/feed.xml">RSS feed</a></li>
         <li><a href="/sitemap.xml">Sitemap</a></li>
         <li><a href="/llms.txt">For AI assistants</a></li>
@@ -115,6 +118,21 @@ ${o.body}
   </div>
   <p class="wrap fine">© ${new Date().getFullYear()} ${config.siteName}. Toronto, Canada.</p>
 </footer>
+<template id="notify-template">
+  <section class="notify" role="dialog" aria-labelledby="notify-h">
+    <div data-ask>
+      <h2 id="notify-h">Get weekly notifications about Toronto?</h2>
+      <p>One notification a week with a new Rumors story set in Toronto. Turn it off any time.</p>
+      <p class="fine">If you press Yes, you agree that we save your IP address and device type, and use a cookie and local storage to remember this device. <a href="/notifications">What we save</a></p>
+    </div>
+    <p role="status" aria-live="polite"></p>
+    <div class="notify-actions">
+      <button type="button" class="btn" data-yes>Yes</button>
+      <button type="button" class="btn btn-ghost" data-no>No thanks</button>
+    </div>
+  </section>
+</template>
+<script src="${asset('/js/notifications.js')}" defer nonce="${res.locals.nonce}"></script>
 ${o.scripts || ''}
 </body>
 </html>`;

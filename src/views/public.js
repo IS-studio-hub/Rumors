@@ -459,3 +459,33 @@ export function categoryPage(res, { cat, articles, ranked }) {
     </div>`,
   });
 }
+
+export function notificationsPage(res) {
+  return layout(res, {
+    title: 'Weekly notifications | Rumors', description: 'Turn weekly Rumors notifications about Toronto on or off for this device.',
+    path: '/notifications', robots: 'noindex, follow',
+    body: html`<div class="wrap narrow notify-page">
+      <header class="tag-head">
+        <h1>Weekly notifications</h1>
+        <p class="lede">One notification a week with a new Rumors story set in Toronto.</p>
+      </header>
+      <div class="notify-panel" id="notify-panel">
+        <p class="notify-state" data-state>Checking this device…</p>
+        <button type="button" class="btn" hidden>Turn on</button>
+        <p data-help role="status" aria-live="polite"></p>
+        <noscript><p>Notifications need JavaScript. Please turn it on in your browser.</p></noscript>
+      </div>
+      <h2>What we save</h2>
+      <p>If you turn notifications on, you agree that we save:</p>
+      <ul>
+        <li>your IP address</li>
+        <li>whether this is a mobile or desktop device</li>
+        <li>the address your browser gives us to deliver notifications</li>
+        <li>a cookie and a local storage entry in this browser, so we recognise this device and remember your choice</li>
+        <li>the date you agreed</li>
+      </ul>
+      <p>When you turn notifications off here, we erase your IP address and the delivery address. We keep the dates you agreed and turned them off. You can turn notifications back on here whenever you like.</p>
+      <p>If you press “No thanks”, we only note that in this browser’s local storage, so we don’t ask again for 30 days.</p>
+    </div>`,
+  });
+}

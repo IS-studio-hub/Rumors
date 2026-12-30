@@ -145,6 +145,26 @@ CREATE TABLE IF NOT EXISTS radar_runs (
   trigger TEXT NOT NULL DEFAULT 'schedule'
 );
 
+-- Weekly notifications: one row per browser that said Yes. device_hash = SHA-256 of the random id in its cookie.
+-- Turning notifications off clears ip, endpoint and keys.
+CREATE TABLE IF NOT EXISTS push_subscribers (
+  id INTEGER PRIMARY KEY,
+  device_hash TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL CHECK (status IN ('on','off')),
+  device TEXT NOT NULL CHECK (device IN ('mobile','desktop')),
+  ip TEXT,
+  endpoint TEXT UNIQUE,
+  p256dh TEXT,
+  auth TEXT,
+  cookie_consent INTEGER NOT NULL DEFAULT 0,
+  storage_consent INTEGER NOT NULL DEFAULT 0,
+  consent_version TEXT NOT NULL,
+  consent_at TEXT NOT NULL,
+  off_at TEXT,
+  last_week TEXT NOT NULL DEFAULT '',
+  last_sent_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `);
 

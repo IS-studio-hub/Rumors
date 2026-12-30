@@ -24,7 +24,7 @@ The first admin is created from `ADMIN_USER` / `ADMIN_PASSWORD` in `.env` (min 1
 
 ## Ranking
 
-- **Read** = the article tab was visible for 10+ seconds. Enforced on the server too: the page carries a signed timestamp and pings sent sooner are ignored. One read per visitor per article per day; bots are skipped. No raw IPs are stored.
+- **Read** = the article tab was visible for 10+ seconds. Enforced on the server too: the page carries a signed timestamp and pings sent sooner are ignored. One read per visitor per article per day; bots are skipped. No raw IPs are stored for reads.
 - **Score** = (reads + comments × 5 + 1) ÷ (hours since publishing + 2)^1.5, ×1.25 if ★ featured. Tune in `src/config.js`.
 
 ## Web radar (admin → Web radar)
@@ -36,8 +36,18 @@ Once a day, after 6 a.m. Toronto time, the server searches Google News and Toron
 - **Weekly article**: published every Monday from the hottest rumour.
 - **Expiry**: articles older than 30 days are deleted, oldest first, but never below 30 published articles.
 - **Top-up**: while fewer than 30 are published, the AI writes and publishes more from Web radar, about one every 20 minutes and at most 12 a day.
+- **Weekly notification**: Mondays after noon, every browser that opted in gets this week's story (see below).
 
 Change the numbers at the top of `src/automation.js`. `AUTOMATION_DISABLED=true` turns everything off.
+
+## Weekly notifications
+
+- Five seconds after a page opens, a pop-up asks visitors if they want weekly notifications. **Yes** saves the IP address, device type, cookie and local storage consent (with date and `CONSENT_VERSION`) in `push_subscribers`. **No thanks** hides the pop-up for 30 days.
+- Visitors turn notifications off and on again at `/notifications` (bell in the header, link in the footer). Turning off erases the IP address and push address.
+- Turn sending off for everyone in admin → Web radar → Automation, which also shows how many devices are on.
+- The signing keys are created on first start and kept in the database (`settings.push_vapid`). If they are lost, every visitor has to opt in again.
+- iPhone and iPad only allow notifications once the site is added to the Home Screen; the pop-up explains how.
+- If you change the consent wording, bump `CONSENT_VERSION` in `src/notifications.js`.
 
 ## AI drafts (OpenAI or Claude)
 

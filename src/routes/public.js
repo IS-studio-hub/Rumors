@@ -4,10 +4,11 @@ import { saveAudio, savePhoto } from '../submissions.js';
 import { db, refreshCommentCount } from '../db.js';
 import { config } from '../config.js';
 import { rankedArticles, getPublishedBySlug, celebrityIndex, articlesForTag, tagLabel } from '../articles.js';
-import { homePage, articlePage, tagPage, notFoundPage, commentItem, sendRumorPage, categoryPage } from '../views/public.js';
+import { homePage, articlePage, tagPage, notFoundPage, commentItem, sendRumorPage, categoryPage, notificationsPage } from '../views/public.js';
 import { bySlug, articlesIn, trendingTop } from '../categories.js';
 import { send } from '../views/layout.js';
-import { signToken, readToken, visitorId, rateLimit, sameOrigin, BOT_UA } from '../security.js';
+import { signToken, readToken, visitorId, rateLimit, sameOrigin, BOT_UA, clientIp, deviceId, ensureDeviceId } from '../security.js';
+import { publicKey, cleanSubscription, subscribe, unsubscribe, refresh, isSubscribed } from '../notifications.js';
 import { list, slugify } from '../html.js';
 
 export const router = express.Router();
@@ -188,6 +189,37 @@ function fail(req, res, error, form = {}) {
   if (wantsJson(req)) return res.status(400).json({ error });
   send(res, sendRumorPage(res, { token: signToken('tip', 0), error, form }), 400);
 }
+
+// ---------- Weekly notifications ----------
+const pushApi = [sameOrigin, rateLimit({ windowMs: 10 * 60 * 1000, max: 40 }), express.json({ limit: '4kb' })];
+
+router.get('/notifications', (req, res) => {
+  shortCache(res);
+  send(res, notificationsPage(res));
+});
+
+router.get('/api/notifications/key', (req, res) => res.set('Cache-Control', 'no-store').json({ key: publicKey }));
+
+router.post('/api/notifications/on', pushApi, (req, res) => {
+  const sub = cleanSubscription(req.body?.subscription);
+  if (!sub) return res.status(400).json({ error: 'This browser’s notification address wasn’t accepted.' });
+  if (req.body.consent !== true) return res.status(400).json({ error: 'Consent is required.' });
+  subscribe({ deviceId: ensureDeviceId(req, res), ip: clientIp(req), device: req.body.device === 'mobile' ? 'mobile' : 'desktop', sub });
+  res.json({ on: true });
+});
+
+router.post('/api/notifications/off', pushApi, (req, res) => {
+  unsubscribe({ deviceId: deviceId(req), endpoint: req.body?.endpoint });
+  res.json({ on: false });
+});
+
+router.post('/api/notifications/refresh', pushApi, (req, res) => {
+  const sub = cleanSubscription(req.body?.subscription);
+  if (sub) refresh({ deviceId: deviceId(req), sub });
+  res.status(204).end();
+});
+
+router.post('/api/notifications/status', pushApi, (req, res) => res.json({ on: isSubscribed(deviceId(req), req.body?.endpoint) }));
 
 router.use((req, res) => {
   // Articles removed by the one-month expiry answer 410 Gone, so search engines drop them quickly.

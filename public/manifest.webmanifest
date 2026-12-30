@@ -1,0 +1,10 @@
+{
+  "name": "Rumors: Toronto stories",
+  "short_name": "Rumors",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf8f5",
+  "theme_color": "#111111",
+  "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}

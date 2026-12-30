@@ -5,12 +5,15 @@
 //     then answer "410 Gone"), along with images no other article uses. Oldest first, and never
 //     below MIN_ARTICLES published articles.
 //  3. Top-up: while fewer than MIN_ARTICLES are published, write and publish more from Web radar.
+//  4. Weekly notification: Mondays after noon (so the weekly article is out), push this week's story
+//     to every browser that opted in.
 // All can be switched off in admin → Web radar → Automation. AUTOMATION_DISABLED=true turns off all.
 import { db, getSetting, setSetting, tx } from './db.js';
 import { deleteImage, imageUsage } from './images.js';
 import { aiEnabled, startDraft, jobFor } from './ai-writer.js';
 import { pruneFinds, KEEP_DAYS } from './radar.js';
 import { list } from './html.js';
+import { sendWeekly } from './notifications.js';
 
 export const EXPIRE_DAYS = 30;
 export const MIN_ARTICLES = 30;
@@ -18,6 +21,7 @@ const FILL_PER_DAY = 12; // top-up attempts a day, so a problem can't run up the
 const WEEKLY_DAY = 1; // Monday
 const WEEKLY_HOUR = 10;
 const MAX_TRIES = 3;
+const PUSH_HOURS = [12, 20]; // never notify people early in the morning or at night
 
 export const isOn = (key) => getSetting(key, 'on') === 'on';
 const disabled = () => process.env.AUTOMATION_DISABLED === 'true';
@@ -170,6 +174,22 @@ function fillTick() {
   });
 }
 
+// ---------- 4. Weekly notification ----------
+
+export async function pushTick(now = new Date()) {
+  if (!isOn('auto_push')) return;
+  const t = toronto(now);
+  const week = weekKey(now);
+  // Monday afternoon, or the next afternoon the server is up if Monday was missed.
+  if (getSetting('push_done_week') === week || t.hour < PUSH_HOURS[0] || t.hour >= PUSH_HOURS[1]) return;
+  const [w, n] = getSetting('push_tries').split(':');
+  const tries = w === week ? Number(n) + 1 : 1;
+  const r = await sendWeekly(week);
+  if (!r) return; // nothing published yet, or still sending
+  setSetting('push_tries', `${week}:${tries}`);
+  if (!r.failed || tries >= MAX_TRIES) setSetting('push_done_week', week);
+}
+
 function dailyTick() {
   const today = toronto().date;
   if (getSetting('daily_housekeeping') === today) return;
@@ -180,6 +200,7 @@ function dailyTick() {
 
 export function automationTick() {
   try { dailyTick(); weeklyTick(); fillTick(); } catch (e) { console.error('Automation tick failed:', e); }
+  pushTick().catch((e) => console.error('Weekly notification failed:', e));
 }
 
 export function startAutomation() {

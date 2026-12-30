@@ -15,6 +15,7 @@ import { renderMarkdown } from '../markdown.js';
 import { slugify } from '../html.js';
 import { aiEnabled, startDraft, jobFor } from '../ai-writer.js';
 import { fillStatus, weeklyStatus, runWeekly, hottestFind, expiringSoon, isOn, EXPIRE_DAYS } from '../automation.js';
+import { pushStatus } from '../notifications.js';
 
 export const router = express.Router();
 
@@ -299,7 +300,7 @@ router.get('/radar', (req, res) => {
   const qStatus = filter === 'all' ? '' : 'AND status = ?';
   const questions = QUESTIONS.map((x) => ({ ...x, count: db.prepare(`SELECT COUNT(*) n FROM web_finds WHERE (',' || questions || ',') LIKE ? ${qStatus}`).get(`%,${x.key},%`, ...(filter === 'all' ? [] : [filter])).n }));
   send(res, radarPage(req, res, {
-    auto: { weekly: weeklyStatus(), fill: fillStatus(), hottest: hottestFind(), expiring: expiringSoon(), expireOn: isOn('auto_expire'), expireDays: EXPIRE_DAYS, expireLast: getSetting('expire_last') },
+    auto: { weekly: weeklyStatus(), fill: fillStatus(), push: { on: isOn('auto_push'), ...pushStatus() }, hottest: hottestFind(), expiring: expiringSoon(), expireOn: isOn('auto_expire'), expireDays: EXPIRE_DAYS, expireLast: getSetting('expire_last') },
     jobFor, aiOn: aiEnabled(), finds, filter, question, q, questions, counts, running: isRunning(), nextRun: nextRunLabel(),
     lastRun: db.prepare('SELECT * FROM radar_runs WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT 1').get(),
     celebs: getSetting('radar_celebs', DEFAULT_CELEBS.join(', ')), places: getSetting('radar_places', DEFAULT_PLACES.join(', ')),
@@ -330,6 +331,7 @@ const radarBack = (req, msg) => {
 router.post('/radar/automation', requireCsrf, (req, res) => {
   setSetting('auto_weekly', req.body.auto_weekly === 'on' ? 'on' : 'off');
   setSetting('auto_fill', req.body.auto_fill === 'on' ? 'on' : 'off');
+  setSetting('auto_push', req.body.auto_push === 'on' ? 'on' : 'off');
   setSetting('auto_expire', req.body.auto_expire === 'on' ? 'on' : 'off');
   res.redirect(303, '/admin/radar?msg=autosaved');
 });
