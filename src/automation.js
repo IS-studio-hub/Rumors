@@ -9,6 +9,9 @@
 //  4. Weekly notification: Mondays after noon (so the weekly article is out), push this week's story
 //     to every browser that opted in.
 // All can be switched off in admin → Web radar → Automation. AUTOMATION_DISABLED=true turns off all.
+import fs from 'node:fs';
+import path from 'node:path';
+import { DATA_DIR, UPLOAD_DIR } from './config.js';
 import { db, getSetting, setSetting, tx } from './db.js';
 import { deleteImage, imageUsage } from './images.js';
 import { aiEnabled, startDraft, jobFor } from './ai-writer.js';
@@ -111,6 +114,37 @@ function weeklyTick() {
   const [w, n] = getSetting('weekly_tries').split(':');
   if (w === week && Number(n) >= MAX_TRIES) return;
   runWeekly('schedule');
+}
+
+/**
+ * One time only: take the invented stories off the site. A full copy (rows, comments, photos) goes to
+ * DATA_DIR/backup-invented-stories first; if that fails, nothing is deleted.
+ */
+export function retireInventedStories() {
+  if (getSetting('invented_retired')) return 0;
+  const old = db.prepare("SELECT * FROM articles WHERE status = 'published' AND fiction = 1").all();
+  if (old.length) {
+    const dir = path.join(DATA_DIR, 'backup-invented-stories');
+    fs.mkdirSync(dir, { recursive: true });
+    const imageIds = [...new Set(old.flatMap((a) => [a.cover_image_id, ...[...a.body.matchAll(/\(image:(\d+)\)/g)].map((m) => Number(m[1]))]).filter(Boolean))];
+    const images = imageIds.map((id) => db.prepare('SELECT * FROM images WHERE id = ?').get(id)).filter(Boolean);
+    const comments = old.flatMap((a) => db.prepare('SELECT * FROM comments WHERE article_id = ?').all(a.id));
+    for (const img of images) for (const w of JSON.parse(img.widths)) {
+      const f = `${img.base}-v${img.version}-${w}.webp`;
+      if (fs.existsSync(path.join(UPLOAD_DIR, f))) fs.copyFileSync(path.join(UPLOAD_DIR, f), path.join(dir, f));
+    }
+    fs.writeFileSync(path.join(dir, 'stories.json'), JSON.stringify({ saved_at: new Date().toISOString(), articles: old, images, comments }, null, 1));
+    tx(() => {
+      for (const a of old) {
+        db.prepare('INSERT OR REPLACE INTO removed_articles (slug, title) VALUES (?, ?)').run(a.slug, a.title);
+        db.prepare('DELETE FROM articles WHERE id = ?').run(a.id);
+      }
+    });
+    for (const id of imageIds) if (!imageUsage(id).length) deleteImage(id);
+    console.log(`Removed ${old.length} invented stories. Copy saved in ${dir}.`);
+  }
+  setSetting('invented_retired', 'yes');
+  return old.length;
 }
 
 // ---------- 2. Article expiry ----------

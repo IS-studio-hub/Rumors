@@ -60,7 +60,7 @@ Put `OPENAI_API_KEY=` (model set by `OPENAI_MODEL`, default `gpt-5`) or `ANTHROP
 - Live: https://rumors-production.up.railway.app (admin at `/admin`)
 - Code: https://github.com/IS-studio-hub/Rumors. Every push to `main` redeploys on Railway automatically.
 - The database and uploaded images live on a Railway volume mounted at `/data` (`DATA_DIR=/data/db`, `UPLOAD_DIR=/data/uploads`), so redeploys keep them.
-- On its very first start an empty server imports `content/` (published articles, their images and comments). Refresh that snapshot with `npm run export-content`. It is only used while the live database has no articles.
+- On its very first start an empty server imports the real stories in `content/` (invented ones are skipped and kept only as an archive). Refresh that snapshot with `npm run export-content`. It is only used while the live database has no articles.
 - Secrets (`APP_SECRET`, `ADMIN_PASSWORD_HASH`, `OPENAI_API_KEY`) are Railway variables, never in the repo.
 
 ## Deploying elsewhere

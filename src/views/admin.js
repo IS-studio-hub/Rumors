@@ -178,7 +178,7 @@ export function editorPage(req, res, { a, error }) {
             <input id="published_at" name="published_at" type="datetime-local" value="${local}"><p class="help">Blank = now. Future date = scheduled.</p></div>
           <label class="check"><input type="checkbox" name="featured" value="1" ${a.featured ? html`checked` : ''}> ★ Featured (ranking boost)</label>
           <label class="check"><input type="checkbox" name="fiction" value="1" ${a.fiction ? html`checked` : ''}> Label as fiction</label>
-          <p class="help">Keep this on for any invented story. Turn it off only for sourced news or a real account from a reader.</p>
+          <p class="help">Turn this on if any part of the story is invented. Leave it off for sourced news and real reader accounts.</p>
           <div class="field"><label for="author_name">Author name</label><input id="author_name" name="author_name" maxlength="80" value="${a.author_name}"></div>
           <button class="btn btn-primary btn-block" type="submit">${isNew ? 'Create article' : 'Save changes'}</button>
         </section>

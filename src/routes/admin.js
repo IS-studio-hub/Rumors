@@ -73,7 +73,7 @@ router.get('/', (req, res) => {
 });
 
 const EMPTY = { id: 0, title: '', slug: '', excerpt: '', body: '', cover_image_id: null, location_name: '', location_address: '', neighbourhood: '',
-  celebrities: '', tags: '', categories: '', faq: '', meta_title: '', meta_description: '', author_name: 'Rumors Toronto', status: 'draft', featured: 0, fiction: 1, published_at: '' };
+  celebrities: '', tags: '', categories: '', faq: '', meta_title: '', meta_description: '', author_name: 'Rumors Toronto', status: 'draft', featured: 0, fiction: 0, published_at: '' };
 
 router.get('/articles/new', (req, res) => send(res, editorPage(req, res, { a: EMPTY })));
 
@@ -371,8 +371,8 @@ router.post('/radar/:id/:action', requireCsrf, (req, res, next) => {
       const celeb = f.celebrities.split(', ')[0] || '';
       const place = f.places.split(', ')[0] || '';
       const body = `> **Lead from Web radar:** [${f.title.replace(/[\[\]]/g, '')}](${f.url}) via ${f.source || 'the web'}${f.published_at ? `, ${new Date(f.published_at).toDateString()}` : ''}.\n> Verify it, then write the story in your own words. Delete this note before publishing.\n\nStart writing here.`;
-      const info = db.prepare(`INSERT INTO articles (slug, title, excerpt, body, location_name, celebrities, status)
-        VALUES (?,?,?,?,?,?, 'draft')`).run(uniqueSlug(`${celeb || 'rumor'} spotted ${place || 'toronto'}`),
+      const info = db.prepare(`INSERT INTO articles (slug, title, excerpt, body, location_name, celebrities, fiction, status)
+        VALUES (?,?,?,?,?,?, 0, 'draft')`).run(uniqueSlug(`${celeb || 'rumor'} spotted ${place || 'toronto'}`),
         celeb ? `${celeb} Spotted${place ? ` at ${place}` : ' in Toronto'}` : f.title.slice(0, 150), '', body, place, f.celebrities);
       db.prepare("UPDATE web_finds SET status = 'used', article_id = ? WHERE id = ?").run(info.lastInsertRowid, f.id);
       return res.redirect(303, `/admin/articles/${info.lastInsertRowid}/edit?msg=drafted`);
