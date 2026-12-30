@@ -29,14 +29,16 @@ The first admin is created from `ADMIN_USER` / `ADMIN_PASSWORD` in `.env` (min 1
 
 ## Web radar (admin → Web radar)
 
-Once a day, after 6 a.m. Toronto time, the server searches Google News and Toronto outlets (Daily Hive, Narcity) for celebrity sightings and rumours in Toronto. It scores each result for relevance and groups duplicate coverage, then files the finds under the seven questions it tracks. Use **Scan now** for an extra run, and edit the celebrity and place watchlists at the bottom of the tab. Only headlines, short snippets and links are stored. Treat finds as leads and write stories in your own words. If you run more than one server, set `RADAR_DISABLED=true` on all but one.
+Once a day, after 6 a.m. Toronto time, the server searches Google News and Toronto outlets (Daily Hive, Narcity) for celebrity sightings and rumours in Toronto. It scores each result for relevance and groups duplicate coverage, then files the finds under the questions it tracks. Use **Scan now** for an extra run, and edit the celebrity and place watchlists at the bottom of the tab. Only headlines, short snippets and links are stored. Treat finds as leads. If you run more than one server, set `RADAR_DISABLED=true` on all but one.
 
 ## Automation (admin → Web radar → Automation)
 
 - **Weekly article**: published every Monday from the hottest rumour.
-- **Expiry**: articles older than 30 days are deleted, oldest first, but never below 30 published articles.
-- **Top-up**: while fewer than 30 are published, the AI writes and publishes more from Web radar, about one every 20 minutes and at most 12 a day.
+- **Expiry**: articles older than 30 days are deleted, oldest first, but never below 30 on the site or in any section.
+- **Top-up**: while a section has fewer than 30 news stories, the AI reports more from Web radar: about one every 20 minutes, at most 12 a day. Each story sits in one section. Toronto Trending is the live top 30 of everything.
 - **Weekly notification**: Mondays after noon, every browser that opted in gets this week's story (see below).
+
+**Truth rules:** stories from Web radar are news. The AI must search the web, use only published reports, and list its sources, which are checked against what the search returned. Leads it can't confirm are dismissed. Fiction and reader tips don't count toward the 30.
 
 Change the numbers at the top of `src/automation.js`. `AUTOMATION_DISABLED=true` turns everything off.
 
@@ -51,7 +53,7 @@ Change the numbers at the top of `src/automation.js`. `AUTOMATION_DISABLED=true`
 
 ## AI drafts (OpenAI or Claude)
 
-Put `OPENAI_API_KEY=` (model set by `OPENAI_MODEL`, default `gpt-5`) or `ANTHROPIC_API_KEY=` in `.env`; no restart needed, and OpenAI is used when both are set. Then **Create draft** on a Web radar find (and **Approve** on a reader tip) asks the AI (with web search) to research the lead and write a full first-person article: title, excerpt, body, venue address, neighbourhood, tags, categories, FAQ and SEO fields. It runs in the background (1 to 3 minutes) and the page refreshes itself. A cover photo is picked automatically from **Wikimedia Commons**, only from freely licensed files (CC0, CC BY, CC BY-SA, public domain), and the required credit is saved as the caption. Reader tip photos are kept as the cover. Drafts are never published automatically.
+Put `OPENAI_API_KEY=` (model set by `OPENAI_MODEL`, default `gpt-5`) or `ANTHROPIC_API_KEY=` in `.env`; no restart needed, and OpenAI is used when both are set. Then **Create draft** on a Web radar find (and **Approve** on a reader tip) asks the AI (with web search) to research the lead and write a sourced news story (or, for a tip, the reader's own unverified account): title, excerpt, body, venue address, neighbourhood, tags, categories, FAQ and SEO fields. It runs in the background (1 to 3 minutes) and the page refreshes itself. A cover photo is picked automatically from **Wikimedia Commons**, only from freely licensed files (CC0, CC BY, CC BY-SA, public domain), and the required credit is saved as the caption. Reader tip photos are kept as the cover. Drafts are never published automatically.
 
 ## Live site (Railway + GitHub)
 

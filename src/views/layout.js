@@ -23,7 +23,7 @@ export const organization = () => ({
   name: config.siteName,
   url: `${config.siteUrl}/`,
   logo: { '@type': 'ImageObject', url: abs('/icon-512.png'), width: 512, height: 512 },
-  description: 'Rumors is a Toronto entertainment site publishing fictional celebrity sighting stories set in real Toronto places, along with unverified tips from readers.',
+  description: 'Rumors is a Toronto entertainment site publishing celebrity news based on published reports, unverified tips from readers, and stories labelled as fiction.',
   areaServed: { '@type': 'City', name: 'Toronto', containedInPlace: { '@type': 'AdministrativeArea', name: 'Ontario, Canada' } },
   knowsAbout: ['Toronto celebrity sightings', 'Canadian celebrities', 'Celebrity rumours', 'TIFF', 'Toronto restaurants', 'Yorkville'],
 });
@@ -88,7 +88,7 @@ ${o.head || ''}
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="/" aria-label="${config.siteName} home">Rumors<span class="brand-dot" aria-hidden="true">.</span></a>
-    <p class="brand-tag">Toronto celeb stories, mostly fiction</p>
+    <p class="brand-tag">Toronto celeb news &amp; sightings</p>
     <a class="btn-tip" href="/send-a-rumor">Send us a rumor</a>
     <a class="btn-bell" href="/notifications" aria-label="Weekly notifications: turn on or off" title="Weekly notifications"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a6 6 0 0 0-6 6v4.6L4 16v1h16v-1l-2-3.4V8a6 6 0 0 0-6-6Zm-2.5 17a2.5 2.5 0 0 0 5 0h-5Z"/></svg></a>
   </div>
@@ -103,8 +103,8 @@ ${o.body}
   <div class="wrap footer-inner">
     <div>
       <p class="brand brand-sm">Rumors<span class="brand-dot" aria-hidden="true">.</span></p>
-      <p><strong>Rumors</strong> publishes celebrity sighting stories set in real places around Toronto, Ontario, from Yorkville patios and King West dining rooms to Queen West bars and the Distillery District.</p>
-      <p class="fine">Stories marked <strong>Fiction</strong> are invented for entertainment: the events and quotes did not happen. Other stories come from readers and are <strong>unverified</strong>. Nothing here is confirmed or endorsed by the people or venues named. Spotted someone? Tell us in the comments.</p>
+      <p><strong>Rumors</strong> covers celebrities around Toronto, Ontario, from Yorkville patios and King West dining rooms to Queen West bars and the Distillery District.</p>
+      <p class="fine">Stories marked <strong>Fiction</strong> are invented for entertainment: the events and quotes did not happen. News stories are written with AI from the published reports they list. Reader tips are <strong>unverified</strong>. Nothing here is confirmed or endorsed by the people or venues named. Spotted someone? Tell us in the comments.</p>
     </div>
     <nav aria-label="Footer">
       <ul class="footer-links">

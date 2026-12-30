@@ -21,6 +21,10 @@ export const QUESTIONS = [
     queries: [] }, // built per celebrity from the watchlist
   { key: 'event', label: 'What happened at a Toronto event last night?',
     queries: ['Toronto red carpet celebrities', 'Toronto gala celebrities', 'Toronto concert surprise guest', 'Toronto party celebrities night'] },
+  { key: 'influencer', label: 'What are Toronto influencers and creators doing?',
+    queries: ['Toronto influencer', 'Toronto TikTok creator', 'Toronto YouTuber', 'Toronto content creator event', 'influencer visits Toronto'] },
+  { key: 'nightlife', label: 'What is happening in Toronto nightlife?',
+    queries: ['Toronto nightclub celebrity', 'Toronto after-party', 'Toronto bar opening celebrity', 'Toronto DJ set surprise', 'King West nightlife'] },
   { key: 'hotspot', label: 'Which Toronto restaurants are popular with celebrities?',
     queries: ['Toronto restaurant celebrities favourite', 'celebrity hotspot Toronto', 'where celebrities eat in Toronto'] },
 ];
@@ -99,7 +103,7 @@ const MIN_SCORE = 6;
 const TORONTO = /\b(toronto|torontonian|the 6ix|tiff|yorkville|scarborough|etobicoke|north york|mississauga)\b/i;
 const SIGHTING = /\b(spotted|sighting|sightings|seen (at|in|out|with)|was seen|dined|dines|dining|grab(s|bed)? (dinner|lunch|drinks|coffee|ice cream|a bite)|grabs|party|parties|partied|partying|hung out|hanging out|hangs out|out and about|stop(s|ped)? by|show(s|ed)? up|surprise(s|d)? |surprise (appearance|guest)|celebrat(es|ed|ing)|visit(s|ed|ing)|shopp?(s|ed|ing)|enjoy(s|ed|ing)|gift(s|ed)|checks? out|hit(s)? up|courtside|paparazzi|caught)\b/i;
 const LIVING = /\b(lives in|living in|moved to|moving to|home in|penthouse|mansion|condo|house in|hometown|grew up)\b/i;
-const CELEB_WORDS = /\b(celebrit(y|ies)|celeb|celebs|a-lister|movie star|pop star|actor|actress|singer|rapper|influencer|hollywood|cast)\b/i;
+const CELEB_WORDS = /\b(celebrit(y|ies)|celeb|celebs|a-lister|movie star|pop star|actor|actress|singer|rapper|influencers?|youtubers?|tiktokers?|content creators?|dj|hollywood|cast)\b/i;
 const EVENT = /\b(last night|red carpet|gala|premiere|concert|party|after-party|afterparty|festival|awards|game|courtside|show)\b/i;
 const FOOD = /\b(restaurant|bar|lounge|dinner|brunch|lunch|steakhouse|club|nightclub|patio|café|cafe|ice cream|bakery|hotel)\b/i;
 // Stories that are not celebrity sightings (or that we never want as leads: crime, accidents).
@@ -136,6 +140,8 @@ export function score(item, { celebs, places }, questionKey) {
   if (person && sighting) qs.add('person');
   if (person && sighting && toronto) qs.add('now');
   if (living) qs.add('live');
+  if (/\b(influencers?|tiktok(er)?s?|youtubers?|content creators?|streamers?)\b/i.test(text)) qs.add('influencer');
+  if (/\b(night ?clubs?|nightlife|after-?part(y|ies)|dj|lounge)\b/i.test(text)) qs.add('nightlife');
   return { score: Math.max(0, s), toronto, celebrities: foundCelebs, places: foundPlaces, questions: [...qs] };
 }
 

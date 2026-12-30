@@ -180,6 +180,11 @@ if (!db.prepare('PRAGMA table_info(articles)').all().some((c) => c.name === 'fic
     UPDATE articles SET fiction = 0 WHERE id IN (SELECT article_id FROM submissions WHERE article_id IS NOT NULL)`);
 }
 
+// News stories: JSON list of { outlet, url } the story is based on. Empty for fiction and reader tips.
+if (!db.prepare('PRAGMA table_info(articles)').all().some((c) => c.name === 'sources')) {
+  db.exec("ALTER TABLE articles ADD COLUMN sources TEXT NOT NULL DEFAULT ''");
+}
+
 export const getSetting = (key, fallback = '') => db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value ?? fallback;
 export const setSetting = (key, value) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value));
 

@@ -178,7 +178,7 @@ export function editorPage(req, res, { a, error }) {
             <input id="published_at" name="published_at" type="datetime-local" value="${local}"><p class="help">Blank = now. Future date = scheduled.</p></div>
           <label class="check"><input type="checkbox" name="featured" value="1" ${a.featured ? html`checked` : ''}> ★ Featured (ranking boost)</label>
           <label class="check"><input type="checkbox" name="fiction" value="1" ${a.fiction ? html`checked` : ''}> Label as fiction</label>
-          <p class="help">Keep this on for any invented or AI-written story. Turn it off only for a real account from a reader.</p>
+          <p class="help">Keep this on for any invented story. Turn it off only for sourced news or a real account from a reader.</p>
           <div class="field"><label for="author_name">Author name</label><input id="author_name" name="author_name" maxlength="80" value="${a.author_name}"></div>
           <button class="btn btn-primary btn-block" type="submit">${isNew ? 'Create article' : 'Save changes'}</button>
         </section>
@@ -405,13 +405,13 @@ export function radarPage(req, res, { auto, jobFor, aiOn, finds, filter, questio
       <form method="post" action="/admin/radar/automation" class="stack">
         <input type="hidden" name="_csrf" value="${req.admin.csrf}">
         <label class="check"><input type="checkbox" name="auto_weekly" ${w.on ? html`checked` : ''}> <span><strong>Every week, write and publish an article from the hottest rumour</strong> (Mondays after 10 a.m. Toronto time). The hottest find is the one with the best relevance, the most outlets covering it and the freshest date. ★ Saved finds get a boost.</span></label>
-        <label class="check"><input type="checkbox" name="auto_expire" ${auto.expireOn ? html`checked` : ''}> <span><strong>Delete published articles older than ${auto.expireDays} days</strong>, with their comments and any images no other article uses. Oldest first, and never below ${auto.fill.min} published articles. Checked once a day. This cannot be undone.</span></label>
-        <label class="check"><input type="checkbox" name="auto_fill" ${auto.fill.on ? html`checked` : ''}> <span><strong>Keep at least ${auto.fill.min} published articles</strong>. While there are fewer, the AI writes and publishes one from Web radar about every 20 minutes, up to 12 a day.</span></label>
+        <label class="check"><input type="checkbox" name="auto_expire" ${auto.expireOn ? html`checked` : ''}> <span><strong>Delete published articles older than ${auto.expireDays} days</strong>, with their comments and any images no other article uses. Oldest first, and never below ${auto.fill.min} on the site or in any section. Checked once a day. This cannot be undone.</span></label>
+        <label class="check"><input type="checkbox" name="auto_fill" ${auto.fill.on ? html`checked` : ''}> <span><strong>Keep at least ${auto.fill.min} real news stories in every section</strong>. While a section has fewer, the AI reports one from Web radar about every 20 minutes, up to ${auto.fill.perDay} a day. Leads that published reports don’t confirm are dismissed, never made up.</span></label>
         <label class="check"><input type="checkbox" name="auto_push" ${auto.push.on ? html`checked` : ''}> <span><strong>Send a weekly notification to visitors who opted in</strong> (Mondays after noon Toronto time), linking to this week’s article. On now: ${auto.push.mobile} mobile, ${auto.push.desktop} desktop.${auto.push.last ? (() => { const l = JSON.parse(auto.push.last); return html` Last sent ${timeAgo(l.at)}: ${l.sent} sent, ${l.failed} failed.`; })() : ''}</span></label>
         <button class="btn">Save automation settings</button>
       </form>
       <ul class="auto-status">
-        <li>Published articles: <strong>${auto.fill.count}</strong> (minimum ${auto.fill.min})${auto.fill.writing ? '. Writing one now…' : ''}${auto.fill.count < auto.fill.min && auto.fill.error ? html`. Last top-up problem: ${auto.fill.error}` : ''}</li>
+        <li>Published articles: <strong>${auto.fill.total}</strong>. News stories by section (goal ${auto.fill.min} each): ${auto.fill.sections.map((c) => `${c.name} ${c.count}`).join(', ')}${auto.fill.writing ? '. Writing one now…' : ''}${auto.fill.error ? html`. Last top-up problem: ${auto.fill.error}` : ''}</li>
         <li>Next weekly article: <strong>${w.on ? (w.writing ? 'writing now…' : w.next) : 'off'}</strong>${auto.hottest ? html`. Current hottest rumour: “${auto.hottest.title}” (${auto.hottest.mentions} ${auto.hottest.mentions === 1 ? 'outlet' : 'outlets'})` : '. No rumours from the last week yet.'}</li>
         ${last ? html`<li>Last weekly article: <a href="/rumor/${last.slug}" target="_blank" rel="noopener">${last.title}</a> (${timeAgo(last.at)})</li>` : ''}
         ${w.error ? html`<li class="find-error" role="alert">Last weekly attempt failed: ${w.error}</li>` : ''}

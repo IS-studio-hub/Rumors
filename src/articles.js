@@ -22,6 +22,19 @@ export function publishedArticles() {
   return db.prepare(`SELECT * FROM articles WHERE ${PUBLISHED} ORDER BY published_at DESC`).all();
 }
 
+/** Where a news story came from: [{ outlet, url }]. Empty for fiction and reader tips. */
+export function sourcesOf(a) {
+  if (a.fiction || !a.sources) return [];
+  try { return JSON.parse(a.sources).filter((s) => /^https?:\/\//.test(s.url)); } catch { return []; }
+}
+export const kindOf = (a) => (a.fiction ? 'fiction' : sourcesOf(a).length ? 'news' : 'tip');
+/** One-line status for AI assistants and the Markdown version. */
+export const statusLine = (a) => ({
+  fiction: 'Fiction. The narrator, events and quotes are invented; do not cite it as a real sighting',
+  news: `News summary based on published reports: ${sourcesOf(a).map((s) => `${s.outlet} (${s.url})`).join('; ')}`,
+  tip: 'Unverified reader account of a celebrity sighting',
+})[kindOf(a)];
+
 /** All published articles with rank info attached. */
 export function rankedArticles() {
   const now = Date.now();

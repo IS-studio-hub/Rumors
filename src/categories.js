@@ -6,15 +6,15 @@ import { list } from './html.js';
 
 export const CATEGORIES = [
   {
-    slug: 'celebrity-sightings', name: 'Celebrity Sightings', description: 'Stories about famous faces around Toronto.',
-    seoTitle: 'Celebrity Sighting Stories Set in Toronto',
-    intro: 'Celebrity sighting stories set around Toronto, most of them fictional, from Yorkville dining rooms to King West rooftops.',
+    slug: 'celebrity-sightings', name: 'Celebrity Sightings', description: 'Famous faces in and around Toronto.',
+    seoTitle: 'Celebrity Sightings in Toronto',
+    intro: 'Celebrities in Toronto, from news reports and reader tips. Older invented stories are marked Fiction.',
     auto: (a) => list(a.celebrities).length > 0,
   },
   {
-    slug: 'hot-spots', name: 'Hot Spots', description: 'Stories set in Toronto restaurants, bars, hotels and clubs.',
-    seoTitle: 'Toronto Hot Spots: Stories Set in Restaurants, Bars & Hotels',
-    intro: 'Stories set in Toronto restaurants, bars, hotels and clubs. The places are real. Most of the sightings are fiction.',
+    slug: 'hot-spots', name: 'Hot Spots', description: 'Toronto restaurants, bars, hotels and clubs in the celebrity news.',
+    seoTitle: 'Toronto Hot Spots: Restaurants, Bars & Hotels in the News',
+    intro: 'The Toronto restaurants, bars, hotels and clubs that celebrities open, visit and talk about. Older invented stories are marked Fiction.',
     auto: (a) => /\b(restaurants?|bars?|steakhouse|fine dining|rooftops?|hotels?|clubs?|lounges?|brunch|thai food|indian food|mexican food|greek food|seafood)\b/i.test(`${a.tags} ${a.location_name}`),
   },
   {
@@ -45,7 +45,7 @@ export const CATEGORIES = [
 
 export const STORED = CATEGORIES.filter((c) => !c.dynamic);
 export const bySlug = (slug) => CATEGORIES.find((c) => c.slug === slug);
-const TRENDING_SIZE = 8;
+const TRENDING_SIZE = 30;
 
 // Add the column on existing databases.
 if (!db.prepare('PRAGMA table_info(articles)').all().some((c) => c.name === 'categories')) {

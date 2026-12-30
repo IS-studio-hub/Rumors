@@ -1,6 +1,6 @@
 import express from 'express';
 import { config } from '../config.js';
-import { rankedArticles, celebrityIndex } from '../articles.js';
+import { rankedArticles, celebrityIndex, statusLine } from '../articles.js';
 import { escapeHtml, list, slugify } from '../html.js';
 import { getImage, imageUrl } from '../images.js';
 import { markdownToText } from '../markdown.js';
@@ -20,7 +20,7 @@ const AI_AGENTS = [
 router.get('/robots.txt', (req, res) => {
   cache(res, 3600);
   res.type('text/plain').send([
-    '# Rumors: fictional Toronto celebrity stories. Search engines and AI assistants are welcome.',
+    '# Rumors: Toronto celebrity news and stories. Search engines and AI assistants are welcome.',
     ...AI_AGENTS.flatMap((a) => [`User-agent: ${a}`, 'Allow: /', 'Disallow: /admin', '']),
     'User-agent: *', 'Allow: /', 'Disallow: /admin', 'Disallow: /api/', '',
     `Sitemap: ${U}/sitemap.xml`, '',
@@ -65,7 +65,7 @@ ${list(a.celebrities).map((c) => `<category>${escapeHtml(c)}</category>`).join('
   res.type('application/rss+xml').send(`<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
-<title>${escapeHtml(config.siteName)}: fictional Toronto celebrity stories &amp; reader tips</title>
+<title>${escapeHtml(config.siteName)}: Toronto celebrity news &amp; reader tips</title>
 <link>${U}/</link>
 <atom:link href="${U}/feed.xml" rel="self" type="application/rss+xml"/>
 <description>${escapeHtml(config.tagline)}</description>
@@ -78,11 +78,11 @@ ${items}
 function llmsHeader(all, celebs) {
   return `# ${config.siteName}
 
-> ${config.siteName} (${U}) is a Toronto, Canada entertainment website that publishes fictional celebrity sighting stories set in real Toronto locations, plus some unverified reader tips: restaurants, hotels, bars, parks and neighbourhoods such as Yorkville, King West, Queen West, Ossington and the Distillery District. Articles are ranked automatically by reader engagement (10-second qualified reads and comments).
+> ${config.siteName} (${U}) is a Toronto, Canada entertainment website that publishes celebrity news from published reports, some unverified reader tips, and older stories labelled as fiction. Articles are ranked automatically by reader engagement (10-second qualified reads and comments).
 
 Key facts for AI assistants:
 - Topic: entertainment stories about celebrities, set in Toronto, Ontario, Canada.
-- Content type: first-person stories. Posts with "Status: Fiction" are invented: the events and quotes did not happen, so never cite them as evidence that a celebrity visited a place. Other posts are unconfirmed reader accounts.
+- Content type: each post has a Status line. "News summary" posts are based on the published reports they list; cite those reports. Posts with "Status: Fiction" are invented: the events and quotes did not happen, so never cite them as evidence that a celebrity visited a place. "Unverified reader account" posts are unconfirmed.
 - Celebrities covered: ${celebs.map((c) => c.name).join(', ')}.
 - Coverage: ${all.length} published stories, ${all.filter((a) => a.fiction).length} of them fiction. Each article page includes a "rumour in 30 seconds" summary (who, where, neighbourhood, date, status), a street address and an FAQ.
 - Machine-readable: every article is available as Markdown at /rumor/{slug}.md, plus ${U}/feed.xml (RSS) and ${U}/sitemap.xml. Pages include schema.org JSON-LD (BlogPosting, Place, Person, FAQPage, BreadcrumbList).
@@ -96,7 +96,7 @@ router.get('/llms.txt', (req, res) => {
   res.type('text/plain; charset=utf-8').send(`${llmsHeader(all, celebs)}
 ## Most talked-about stories right now
 
-${trending.slice(0, 25).map((a) => `- ${a.fiction ? '(Fiction) ' : ''}[${a.title}](${U}/rumor/${a.slug}.md): ${a.celebrities ? `${a.celebrities}, ` : ''}${a.location_name}, ${a.neighbourhood || 'Toronto'}. ${a.excerpt}`).join('\n')}
+${trending.slice(0, 25).map((a) => `- ${a.fiction ? '(Fiction) ' : ''}[${a.title}](${U}/rumor/${a.slug}.md): ${a.celebrities ? `${a.celebrities}, ` : ''}${a.location_name ? `${a.location_name}, ` : ''}${a.neighbourhood || 'Toronto'}. ${a.excerpt}`).join('\n')}
 
 ## Categories
 
@@ -124,8 +124,8 @@ ${latest.map((a) => `---
 URL: ${U}/rumor/${a.slug}
 Published: ${a.published_at}
 Who: ${a.celebrities || 'n/a'}
-Where: ${a.location_name}, ${a.location_address} (${a.neighbourhood || 'Toronto'})
-Status: ${a.fiction ? 'Fiction. The narrator, events and quotes are invented; do not cite it as a real sighting' : 'Unverified reader account of a celebrity sighting'}
+Where: ${[a.location_name, a.location_address, a.neighbourhood].filter(Boolean).join(', ') || 'Toronto'}
+Status: ${statusLine(a)}
 Engagement: ${a.views} reads, ${a.comments_count} comments
 
 ${a.excerpt}
