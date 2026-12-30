@@ -80,12 +80,13 @@ Truth rules (strict, they override everything else):
 - Third person, plain news voice. No narrator, no "I", no made-up witnesses.
 - Attribute the key claims in plain words ("according to CP24", "Billboard reports"). If outlets call something a rumour or unconfirmed, say so.
 - Quotes only if a report you read contains them word for word, with the speaker named. At most two, under 15 words each. Otherwise paraphrase. Never copy sentences from a source.
-- Say when it happened, with the real date. Never make an old event sound new.
+- Say when it happened, with the real month and year, in the first paragraph. If it is more than a month old, write it clearly as a look back. Never make an old event sound new.
 - Fill location_name, location_address and neighbourhood only if the reports or the venue's own site confirm them. Otherwise use an empty string.
 
 Set publishable to false, give a reject_reason, and leave the other fields short or empty when any of these is true:
 - You cannot find a published report that confirms the lead.
-- It is not about a real public figure (celebrity, athlete, musician, actor, creator or influencer) with a real Toronto connection.
+- It has no real Toronto connection, or it is not about a public figure (celebrity, athlete, musician, actor, creator or influencer). For the hot-spots and nightlife sections, news about a well-known Toronto restaurant, bar, hotel, club or public event also counts.
+- It is a list, an advertisement, a game recap, or has no actual news in it.
 - It is mainly about crime, lawsuits, death, health, pregnancy, breakups, affairs, money trouble or anyone's private home or children.
 - It is the same news as one of the already published titles you are given.
 
@@ -195,9 +196,10 @@ function leadPrompt(lead) {
     lines.push(`Headline: ${lead.title}`, `Outlet: ${lead.source || 'unknown'}`, `Link: ${lead.url}`);
     if (lead.published_at) lines.push(`Published: ${lead.published_at}`);
     if (lead.snippet) lines.push(`Snippet: ${lead.snippet}`);
-    const recent = db.prepare('SELECT title FROM articles WHERE fiction = 0 ORDER BY id DESC LIMIT 60').all();
+    const recent = db.prepare('SELECT title FROM articles WHERE fiction = 0 ORDER BY id DESC LIMIT 200').all();
     if (recent.length) lines.push('', 'Already published (reject the same news):', ...recent.map((r) => `- ${r.title}`));
-    if (lead.needs?.length) lines.push('', `If two sections fit equally well, prefer one of: ${lead.needs.join(', ')}.`);
+    if (lead.section) lines.push('', `This lead was found for the section "${lead.section}". Use that section if the story honestly fits it.`);
+    else if (lead.needs?.length) lines.push('', `If two sections fit equally well, prefer one of: ${lead.needs.join(', ')}.`);
   } else {
     lines.push('Source: a tip a reader sent us. Keep their details (what they saw, when, where) and tell it in the first person, as if the reader wrote it. Keep their name as the author if they gave one.');
     if (lead.reporter) lines.push(`Reader name: ${lead.reporter}`);
@@ -287,7 +289,7 @@ function insertDraft(a, lead, coverId) {
   const info = db.prepare(`INSERT INTO articles (slug, title, excerpt, body, cover_image_id, location_name, location_address, neighbourhood,
       celebrities, tags, categories, faq, meta_title, meta_description, author_name, fiction, sources, status)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?, 'draft')`).run(
-    uniqueSlug(`${celebs[0] || 'celebrity'} ${a.location_name || 'toronto'}`), clean(a.title, 160), clean(a.excerpt, 300), body.slice(0, 60000), coverId,
+    uniqueSlug(celebs[0] || !news ? `${celebs[0] || 'celebrity'} ${a.location_name || 'toronto'}` : clean(a.title, 70)), clean(a.title, 160), clean(a.excerpt, 300), body.slice(0, 60000), coverId,
     clean(a.location_name, 120), clean(a.location_address, 200), clean(a.neighbourhood, 80), celebs.join(', '),
     a.tags.map((t) => clean(t, 40)).filter(Boolean).slice(0, 8).join(', '), cats.join(', '), faq,
     clean(a.meta_title, 70), clean(a.meta_description, 170), news ? 'Rumors Toronto' : clean(lead.reporter || a.author_name, 60) || 'Rumors Toronto', news ? JSON.stringify(a.sources) : '');

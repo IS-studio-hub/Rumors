@@ -5,7 +5,7 @@
 //     then answer "410 Gone"), along with images no other article uses. Oldest first, and never
 //     below MIN_ARTICLES on the site or in any section.
 //  3. Top-up: while any section has fewer than MIN_ARTICLES news stories, write and publish more
-//     from Web radar. Leads that no published report confirms are skipped, never made up.
+//     from a year of real Toronto news (leads.js), then Web radar. Leads that no published report confirms are skipped, never made up.
 //  4. Weekly notification: Mondays after noon (so the weekly article is out), push this week's story
 //     to every browser that opted in.
 // All can be switched off in admin → Web radar → Automation. AUTOMATION_DISABLED=true turns off all.
@@ -17,14 +17,15 @@ import { deleteImage, imageUsage } from './images.js';
 import { aiEnabled, startDraft, jobFor } from './ai-writer.js';
 import { pruneFinds, KEEP_DAYS } from './radar.js';
 import { list } from './html.js';
+import { findLeads, leadsWanted, nextLead, markLead } from './leads.js';
 import { fillMissingCovers } from './covers.js';
-import { STORED, categoriesOf, autoCategories } from './categories.js';
+import { STORED, categoriesOf } from './categories.js';
 import { sendWeekly } from './notifications.js';
 
 export const EXPIRE_DAYS = 30;
 export const MIN_ARTICLES = 30;
-const FILL_PER_DAY = 12; // top-up stories a day
-const FILL_TRIES = 24; // attempts a day (some leads can't be confirmed), so a problem can't run up the AI bill
+const FILL_PER_DAY = 40; // top-up stories a day
+const FILL_TRIES = 70; // attempts a day (some leads can't be confirmed), so a problem can't run up the AI bill
 const WEEKLY_DAY = 1; // Monday
 const WEEKLY_HOUR = 10;
 const MAX_TRIES = 3;
@@ -192,14 +193,20 @@ export function newsCounts() {
 }
 const needyCategories = () => newsCounts().filter((c) => c.count < MIN_ARTICLES).sort((a, b) => a.count - b.count);
 
-/** Best find for the emptiest section, preferring celebrities the site hasn't covered in the news yet. */
-function fillFind(needy) {
-  const covered = new Set(db.prepare("SELECT celebrities FROM articles WHERE status = 'published' AND fiction = 0").all().flatMap((a) => list(a.celebrities)).map((c) => c.toLowerCase()));
-  const finds = rankedFinds(false);
-  const fresh = finds.filter((f) => !list(f.celebrities).some((c) => covered.has(c.toLowerCase())));
-  const guess = (f) => autoCategories({ celebrities: f.celebrities, tags: `${f.title} ${f.snippet}`, location_name: f.places });
-  for (const pool of [fresh, finds]) for (const c of needy) { const f = pool.find((x) => guess(x).includes(c.slug)); if (f) return f; }
-  return fresh[0] || finds[0] || null;
+/** Next story for the emptiest section that has one: a section lead, else a Web radar find. */
+function fillLead(needy) {
+  for (const c of needy) {
+    const l = nextLead(c.slug);
+    if (l) return {
+      lead: { kind: 'radar', title: l.title, url: l.url, source: l.source, snippet: l.snippet, published_at: l.published_at, section: c.slug },
+      used: (articleId) => markLead(l.id, 'used', articleId), rejected: () => markLead(l.id, 'rejected'), release: () => {},
+    };
+  }
+  const f = rankedFinds(false)[0];
+  if (!f) return null;
+  const set = (status, id = null) => db.prepare('UPDATE web_finds SET status = ?, article_id = ? WHERE id = ?').run(status, id, f.id);
+  set('saved'); // keep it while writing
+  return { lead: leadOf(f), used: (id) => set('used', id), rejected: () => set('dismissed'), release: () => set(f.status) };
 }
 
 export function fillStatus() {
@@ -209,30 +216,34 @@ export function fillStatus() {
 function fillTick() {
   if (!isOn('auto_fill') || !aiEnabled()) return;
   const needy = needyCategories();
-  if (!needy.length || ['weekly', 'fill'].some((k) => jobFor(k)?.state === 'writing')) return;
+  if (!needy.length) return;
+  // Top up the lead lists in the background, one section per run (each section at most once a day).
+  const low = needy.find((c) => leadsWanted(c.slug));
+  if (low) findLeads(low.slug).catch((e) => console.warn('Lead search failed:', e.message));
+  if (['weekly', 'fill'].some((k) => jobFor(k)?.state === 'writing')) return;
   const { date } = toronto();
   const [d, t, p] = getSetting('fill_today').split(':');
   const tries = d === date ? Number(t) : 0;
   const done = d === date ? Number(p) : 0;
   if (tries >= FILL_TRIES || done >= FILL_PER_DAY) return;
-  const f = fillFind(needy);
-  if (!f) { setSetting('fill_last_error', 'No unused news on Web radar. Trying again after the next scan.'); return; }
+  const next = fillLead(needy);
+  if (!next) { if (!low) setSetting('fill_last_error', 'No unused news left today. Trying again after the next search.'); return; }
   setSetting('fill_today', `${date}:${tries + 1}:${done}`);
-  const before = f.status;
-  db.prepare("UPDATE web_finds SET status = 'saved' WHERE id = ?").run(f.id); // keep it while writing
-  startDraft('fill', { ...leadOf(f), needs: needy.map((c) => c.slug) }, {
+  startDraft('fill', { ...next.lead, needs: needy.map((c) => c.slug) }, {
     onDone: (articleId) => {
       const now = new Date().toISOString();
       tx(() => {
         db.prepare("UPDATE articles SET status = 'published', published_at = ?, updated_at = ? WHERE id = ?").run(now, now, articleId);
-        db.prepare("UPDATE web_finds SET status = 'used', article_id = ? WHERE id = ?").run(articleId, f.id);
+        next.used(articleId);
       });
       setSetting('fill_today', `${date}:${tries + 1}:${done + 1}`);
       setSetting('fill_last_error', '');
       console.log(`Top-up news story published: ${db.prepare('SELECT title FROM articles WHERE id = ?').get(articleId).title}`);
     },
     onError: (msg, rejected) => {
-      db.prepare("UPDATE web_finds SET status = ? WHERE id = ? AND status = 'saved'").run(rejected ? 'dismissed' : before, f.id);
+      if (rejected) next.rejected(); else next.release();
+      // A refused request (spending or rate limit) wrote nothing and cost nothing: don't use up the day's attempts.
+      if (/^OpenAI says:|rate limit/i.test(msg)) setSetting('fill_today', `${date}:${tries}:${done}`);
       setSetting('fill_last_error', rejected ? '' : msg);
     },
   });
@@ -279,5 +290,5 @@ export function automationTick() {
 export function startAutomation() {
   if (disabled()) { console.log('Automation is off (AUTOMATION_DISABLED=true).'); return; }
   setTimeout(automationTick, 60_000).unref();
-  setInterval(automationTick, 20 * 60 * 1000).unref();
+  setInterval(automationTick, 10 * 60 * 1000).unref();
 }

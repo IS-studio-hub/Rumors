@@ -70,7 +70,7 @@ function decode(s) {
 const strip = (s) => decode(decode(s)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const tag = (xml, name) => (xml.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`, 'i')) || [])[1] || '';
 
-function parseFeed(xml, fallbackSource) {
+export function parseFeed(xml, fallbackSource) {
   const items = [...xml.matchAll(/<(item|entry)[\s>][\s\S]*?<\/\1>/gi)].map((m) => m[0]);
   return items.map((it) => {
     const source = strip(tag(it, 'source')) || fallbackSource;
@@ -86,7 +86,7 @@ function parseFeed(xml, fallbackSource) {
   }).filter((x) => x.title && /^https?:\/\//.test(x.link));
 }
 
-async function fetchFeed(url) {
+export async function fetchFeed(url) {
   const res = await fetch(url, {
     headers: { 'User-Agent': 'RumorsRadar/1.0 (news monitor)', Accept: 'application/rss+xml, application/xml, text/xml' },
     signal: AbortSignal.timeout(15000),
@@ -95,7 +95,7 @@ async function fetchFeed(url) {
   return res.text();
 }
 
-const googleNews = (q, days) => `https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:${days}d`)}&hl=en-CA&gl=CA&ceid=CA:en`;
+export const googleNews = (q, days) => `https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:${days}d`)}&hl=en-CA&gl=CA&ceid=CA:en`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- scoring ----------
@@ -145,10 +145,10 @@ export function score(item, { celebs, places }, questionKey) {
   return { score: Math.max(0, s), toronto, celebrities: foundCelebs, places: foundPlaces, questions: [...qs] };
 }
 
-const titleKey = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 120);
+export const titleKey = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 120);
 const STOP = new Set('a an the and or of in at on to for with from by as is are was his her their its after before during new this that how why what who will be has have just'.split(' '));
 const words = (t) => new Set(t.toLowerCase().replace(/[^a-z0-9$]+/g, ' ').split(' ').filter((w) => w.length > 2 && !STOP.has(w)));
-function similar(a, b) {
+export function similar(a, b) {
   const A = words(a); const B = words(b);
   let both = 0; for (const w of A) if (B.has(w)) both++;
   return both / Math.max(1, Math.min(A.size, B.size));
