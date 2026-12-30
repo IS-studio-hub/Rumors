@@ -9,8 +9,7 @@ import OpenAI from 'openai';
 import { ROOT } from './config.js';
 import { db } from './db.js';
 import { uniqueSlug } from './articles.js';
-import { createImage } from './images.js';
-import { findCoverImage } from './image-finder.js';
+import { coverFor } from './covers.js';
 import { STORED } from './categories.js';
 
 const MODEL = 'claude-opus-5-5';
@@ -307,9 +306,8 @@ export function startDraft(key, lead, { onDone, onError, existingCoverId = null 
     let coverId = existingCoverId;
     if (!coverId) {
       try {
-        const found = await findCoverImage({ celebrities: article.celebrities, place: article.location_name, neighbourhood: article.neighbourhood });
-        if (found) coverId = (await createImage(found.buffer, { originalName: found.fileName, alt: clean(found.isPerson ? article.image_alt : `${article.location_name || found.subject}, Toronto`, 300), credit: found.credit })).id;
-      } catch (e) { console.warn('Cover search failed:', e.message); }
+        coverId = await coverFor({ celebrities: article.celebrities, place: article.location_name, neighbourhood: article.neighbourhood, section: article.categories[0], personAlt: clean(article.image_alt, 300) });
+      } catch (e) { console.warn('Cover search failed, will retry later:', e.message); }
     }
     const id = insertDraft(article, lead, coverId);
     onDone?.(id);

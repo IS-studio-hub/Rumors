@@ -17,6 +17,7 @@ import { deleteImage, imageUsage } from './images.js';
 import { aiEnabled, startDraft, jobFor } from './ai-writer.js';
 import { pruneFinds, KEEP_DAYS } from './radar.js';
 import { list } from './html.js';
+import { fillMissingCovers } from './covers.js';
 import { STORED, categoriesOf, autoCategories } from './categories.js';
 import { sendWeekly } from './notifications.js';
 
@@ -271,6 +272,7 @@ function dailyTick() {
 
 export function automationTick() {
   try { dailyTick(); weeklyTick(); fillTick(); } catch (e) { console.error('Automation tick failed:', e); }
+  fillMissingCovers().catch((e) => console.warn('Cover search stopped, will retry later:', e.message));
   pushTick().catch((e) => console.error('Weekly notification failed:', e));
 }
 
