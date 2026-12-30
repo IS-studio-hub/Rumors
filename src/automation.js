@@ -213,6 +213,10 @@ export function fillStatus() {
   return { on: isOn('auto_fill'), total: publishedCount(), sections: newsCounts(), min: MIN_ARTICLES, perDay: FILL_PER_DAY, error: getSetting('fill_last_error'), writing: jobFor('fill')?.state === 'writing' };
 }
 
+const NEXT_STORY_MS = 60 * 1000;
+/** Go straight on to the next story instead of waiting for the next run. The daily limits still apply. */
+const fillSoon = () => { setTimeout(() => { try { fillTick(); } catch (e) { console.error('Automation (fill):', e.message); } }, NEXT_STORY_MS).unref(); };
+
 function fillTick() {
   if (!isOn('auto_fill') || !aiEnabled()) return;
   const needy = needyCategories();
@@ -238,10 +242,11 @@ function fillTick() {
       });
       setSetting('fill_today', `${date}:${tries + 1}:${done + 1}`);
       setSetting('fill_last_error', '');
+      fillSoon();
       console.log(`Top-up news story published: ${db.prepare('SELECT title FROM articles WHERE id = ?').get(articleId).title}`);
     },
     onError: (msg, rejected) => {
-      if (rejected) next.rejected(); else next.release();
+      if (rejected) { next.rejected(); fillSoon(); } else next.release(); // after an error, wait for the next run
       // A refused request (spending or rate limit) wrote nothing and cost nothing: don't use up the day's attempts.
       if (/^OpenAI says:|rate limit/i.test(msg)) setSetting('fill_today', `${date}:${tries}:${done}`);
       setSetting('fill_last_error', rejected ? '' : msg);

@@ -35,7 +35,7 @@ Once a day, after 6 a.m. Toronto time, the server searches Google News and Toron
 
 - **Weekly article**: published every Monday from the hottest rumour.
 - **Expiry**: articles older than 30 days are deleted, oldest first, but never below 30 on the site or in any section.
-- **Top-up**: while a section has fewer than 30 news stories, the AI reports more from a year of real Toronto news, searched per section (`src/leads.js`): about one every 10 minutes, at most 40 a day. Older news is written as a look back, with its real date. Each story sits in one section. Toronto Trending is the live top 30 of everything.
+- **Top-up**: while a section has fewer than 30 news stories, the AI reports more from a year of real Toronto news, searched per section (`src/leads.js`): one after another, at most 40 a day. Older news is written as a look back, with its real date. Each story sits in one section. Toronto Trending is the live top 30 of everything.
 - **Weekly notification**: Mondays after noon, every browser that opted in gets this week's story (see below).
 
 **Truth rules:** stories from Web radar are news. The AI must search the web, use only published reports, and list its sources, which are checked against what the search returned. Leads it can't confirm are dismissed. Fiction and reader tips don't count toward the 30.
