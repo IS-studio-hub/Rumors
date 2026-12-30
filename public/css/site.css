@@ -273,3 +273,37 @@ figcaption { font-size: .82rem; color: var(--muted); margin-top: 8px; }
 .site-banner { background: var(--accent); color: var(--accent-ink); font-weight: 700; text-align: center; }
 .site-banner p { margin: 0; padding-block: 10px; }
 .site-banner a:hover { color: inherit; }
+
+/* Share button and pop-up on articles */
+.btn-share { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; min-height: 44px; padding: 10px 20px; border: 1.5px solid var(--ink); border-radius: 99px; background: transparent; color: var(--ink); font: 700 1rem/1 var(--sans); cursor: pointer; }
+.btn-share[hidden] { display: none; }
+.btn-share:hover { background: var(--ink); color: var(--bg); }
+.btn-share svg { width: 18px; height: 18px; fill: currentColor; }
+.share-dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); color: var(--ink); }
+.share-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.share-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.share-head h2 { margin: 0; font-size: 1.4rem; }
+.share-close { width: 44px; height: 44px; margin: -8px -8px -8px 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font: 400 1.8rem/1 var(--sans); cursor: pointer; }
+.share-close:hover { background: var(--line); }
+.share-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.share-option { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100%; padding: 10px 2px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font: 500 .82rem/1.2 var(--sans); text-align: center; text-decoration: none; cursor: pointer; }
+.share-option:hover { background: var(--bg); color: var(--ink); }
+.share-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #3d3d44; color: #fff; }
+.share-icon svg { width: 22px; height: 22px; fill: currentColor; }
+.share-facebook { background: #0866ff; }
+.share-instagram { background: linear-gradient(45deg, #f58529, #dd2a7b 50%, #8134af); }
+.share-linkedin { background: #0a66c2; }
+.share-x, .share-threads, .share-tiktok { background: #000; box-shadow: 0 0 0 1px var(--line); }
+.share-snapchat { background: #fffc00; color: #000; }
+.share-pinterest { background: #bd081c; }
+.share-whatsapp { background: #128c4a; }
+.share-messages { background: #1f8a3b; }
+.share-status { margin: 12px 0 0; font-weight: 600; text-align: center; }
+.share-status:empty { display: none; }
+.share-next { margin: 12px 0 0; text-align: center; }
+.share-dialog a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.share-qr-panel { margin-top: 14px; text-align: center; }
+.share-qr-panel img { margin-inline: auto; border-radius: 12px; background: #fff; }
+.share-qr-panel p { margin: 10px 0 12px; font-size: .9rem; }
+.share-url { width: 100%; margin-top: 16px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--muted); font: 400 1rem/1.3 var(--sans); text-overflow: ellipsis; }
+@media print { .btn-share { display: none; } }

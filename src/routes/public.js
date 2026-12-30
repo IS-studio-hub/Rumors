@@ -1,5 +1,6 @@
 import express from 'express';
 import multer from 'multer';
+import QRCode from 'qrcode';
 import { saveAudio, savePhoto } from '../submissions.js';
 import { db, refreshCommentCount } from '../db.js';
 import { config } from '../config.js';
@@ -82,6 +83,14 @@ router.get('/rumor/:slug', (req, res, next) => {
     ? 'Thanks! Your comment is waiting for review.'
     : req.query.commented ? 'Thanks, your comment is live.' : '';
   renderArticle(req, res, a, { notice });
+});
+
+// QR code for the article's share pop-up (shown on the page and offered as a download).
+router.get('/qr/:slug.png', async (req, res, next) => {
+  const a = getPublishedBySlug(req.params.slug);
+  if (!a) return next();
+  const png = await QRCode.toBuffer(`${config.siteUrl}/rumor/${a.slug}`, { width: 880, margin: 4, errorCorrectionLevel: 'M' });
+  res.set({ 'Cache-Control': 'public, max-age=86400', 'X-Robots-Tag': 'noindex' }).type('png').send(png);
 });
 
 // ---------- Comments ----------

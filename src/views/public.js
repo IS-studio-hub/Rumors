@@ -1,3 +1,4 @@
+import { shareBlock } from './share.js';
 import { html, raw, list, slugify, formatDate, timeAgo, readingMinutes } from '../html.js';
 import { site } from '../site-settings.js';
 import { layout, abs, asset } from './layout.js';
@@ -229,6 +230,7 @@ export function articlePage(res, { a, comments, related, viewToken, commentToken
       <p class="lede">${a.excerpt}</p>
       <p class="byline">By <span>${a.author_name}</span> · <time datetime="${a.published_at}">${formatDate(a.published_at)}</time> · ${readingMinutes(text)} min read</p>
       <p class="meta">${stats(a)}</p>
+      ${shareBlock({ slug: a.slug, title: `${a.fiction ? 'Fiction: ' : ''}${a.title}`, image: ogImg?.url })}
       ${a.fiction ? html`<p class="fiction-note"><strong>This story is fiction.</strong> The narrator, events and quotes are invented. ${celebs.length ? celebs.join(', ') : 'The people named'} and ${a.location_name || 'the venue'} had no part in it.</p>` : ''}
     </header>
 
@@ -306,7 +308,8 @@ export function articlePage(res, { a, comments, related, viewToken, commentToken
 ${[...celebs, ...tags].map((t) => html`<meta property="article:tag" content="${t}">`)}
 <link rel="alternate" type="text/markdown" href="/rumor/${a.slug}.md" title="Markdown version">
 ${img ? html`<link rel="preload" as="image" imagesrcset="${raw(JSON.parse(img.widths).map((w) => `${imageUrl(img, w)} ${w}w`).join(', '))}" imagesizes="(max-width: 900px) 100vw, 860px" fetchpriority="high">` : ''}`,
-    scripts: html`<script src="${asset('/js/article.js')}" defer nonce="${res.locals.nonce}"></script>`,
+    scripts: html`<script src="${asset('/js/article.js')}" defer nonce="${res.locals.nonce}"></script>
+<script src="${asset('/js/share.js')}" defer nonce="${res.locals.nonce}"></script>`,
     body,
   });
 }
