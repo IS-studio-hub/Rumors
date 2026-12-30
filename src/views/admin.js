@@ -7,6 +7,9 @@ import { STORED, autoCategories } from '../categories.js';
 import { list as csv } from '../html.js';
 
 const MESSAGES = {
+  bulkdone: 'Selected articles updated.', bulkcomments: 'Selected comments updated.', settingssaved: 'Settings saved. They are live now.',
+  passwordchanged: 'Password changed. Every other device was signed out.', othersout: 'All other devices were signed out.',
+  pushsent: 'This week’s notification was sent.', subscriberdeleted: 'Device deleted.',
   saved: 'Article saved.', created: 'Article created.', deleted: 'Article deleted.',
   uploaded: 'Image(s) uploaded.', replaced: 'Image replaced — every article using it now shows the new version.',
   imgsaved: 'Image details saved.', imgdeleted: 'Image deleted.', comment: 'Comment updated.', commentdeleted: 'Comment deleted.',
@@ -32,11 +35,15 @@ ${refresh ? html`<meta http-equiv="refresh" content="${refresh}">` : ''}
 ${req.admin ? html`<header class="bar">
   <a class="logo" href="/admin">Rumors<span>.</span> <small>admin</small></a>
   <nav aria-label="Admin">
-    <a href="/admin" ${active === 'articles' ? html`aria-current="page"` : ''}>Articles</a>
+    <a href="/admin" ${active === 'overview' ? html`aria-current="page"` : ''}>Overview</a>
+    <a href="/admin/articles" ${active === 'articles' ? html`aria-current="page"` : ''}>Articles</a>
     <a href="/admin/media" ${active === 'media' ? html`aria-current="page"` : ''}>Images</a>
     <a href="/admin/submissions" ${active === 'submissions' ? html`aria-current="page"` : ''}>Rumor tips${(() => { const n = pendingCount(); return n ? html` <span class="count" aria-label="${n} waiting">${n}</span>` : ''; })()}</a>
     <a href="/admin/radar" ${active === 'radar' ? html`aria-current="page"` : ''}>Web radar${(() => { const n = db.prepare("SELECT COUNT(*) n FROM web_finds WHERE status = 'new'").get().n; return n ? html` <span class="count" aria-label="${n} new">${n}</span>` : ''; })()}</a>
-    <a href="/admin/comments" ${active === 'comments' ? html`aria-current="page"` : ''}>Comments</a>
+    <a href="/admin/comments" ${active === 'comments' ? html`aria-current="page"` : ''}>Comments${(() => { const n = db.prepare("SELECT COUNT(*) n FROM comments WHERE status = 'pending'").get().n; return n ? html` <span class="count" aria-label="${n} waiting">${n}</span>` : ''; })()}</a>
+    <a href="/admin/subscribers" ${active === 'subscribers' ? html`aria-current="page"` : ''}>Subscribers</a>
+    <a href="/admin/settings" ${active === 'settings' ? html`aria-current="page"` : ''}>Settings</a>
+    <a href="/admin/account" ${active === 'account' ? html`aria-current="page"` : ''}>Account</a>
     <a href="/" target="_blank" rel="noopener">View site ↗</a>
   </nav>
   <form method="post" action="/admin/logout" class="logout"><input type="hidden" name="_csrf" value="${req.admin.csrf}"><button class="link">Sign out</button></form>
@@ -52,23 +59,33 @@ ${req.admin ? html`<meta name="csrf-token" content="${req.admin.csrf}">` : ''}
 </html>`;
 }
 
-export function loginPage(req, res, { error, username = '' } = {}) {
+export function loginPage(req, res, { error } = {}) {
   return adminLayout(req, res, {
     title: 'Sign in',
     body: html`<div class="login">
       <h1>Rumors<span class="dot">.</span> admin</h1>
       ${error ? html`<p class="flash flash-err" role="alert">${error}</p>` : ''}
       <form method="post" action="/admin/login" class="stack">
-        <div class="field"><label for="u">Username</label><input id="u" name="username" autocomplete="username" required value="${username}"></div>
-        <div class="field"><label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required></div>
+        <div class="field"><label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required autofocus></div>
         <button class="btn btn-primary">Sign in</button>
       </form>
+      <p><a href="/">← Back to the site</a></p>
     </div>`,
   });
 }
 
+/** Actions for the ticked rows. The checkboxes point here with form="bulk". */
+function bulkBar(req, kind, actions, deleteText) {
+  return html`<form id="bulk" class="row bulk-bar" method="post" action="/admin/${kind}/bulk">
+    <input type="hidden" name="_csrf" value="${req.admin.csrf}">
+    <label class="check"><input type="checkbox" data-check-all> Select all</label>
+    ${actions.map(([v, label]) => html`<button class="btn" name="action" value="${v}">${label}</button>`)}
+    <button class="btn btn-danger" name="action" value="delete" data-confirm="${deleteText}">Delete</button>
+  </form>`;
+}
+
 export function dashboardPage(req, res, { articles, totals, filter, q }) {
-  const tab = (key, label) => html`<a href="/admin?status=${key}" ${filter === key ? html`aria-current="page"` : ''}>${label}</a>`;
+  const tab = (key, label) => html`<a href="/admin/articles?status=${key}" ${filter === key ? html`aria-current="page"` : ''}>${label}</a>`;
   return adminLayout(req, res, {
     title: 'Articles', active: 'articles',
     body: html`
@@ -84,21 +101,23 @@ export function dashboardPage(req, res, { articles, totals, filter, q }) {
     </ul>
     <div class="toolbar">
       <nav class="tabs" aria-label="Filter articles">${tab('all', 'All')}${tab('published', 'Published')}${tab('draft', 'Drafts')}</nav>
-      <form method="get" action="/admin" class="search" role="search">
+      <form method="get" action="/admin/articles" class="search" role="search">
         <input type="hidden" name="status" value="${filter}">
         <label class="visually-hidden" for="q">Search articles</label>
         <input id="q" name="q" type="search" placeholder="Search title, celebrity, place…" value="${q}">
         <button class="btn">Search</button>
       </form>
     </div>
+    ${articles.length ? bulkBar(req, 'articles', [['publish', 'Publish'], ['unpublish', 'Move to drafts'], ['feature', '★ Feature'], ['unfeature', 'Unfeature']], 'Delete the selected articles permanently, with their comments and stats? This cannot be undone.') : ''}
     <div class="table-wrap">
     <table>
       <caption class="visually-hidden">Articles, ordered by live trending rank</caption>
-      <thead><tr><th scope="col">Rank</th><th scope="col">Article</th><th scope="col">Status</th><th scope="col" class="num">Reads</th><th scope="col" class="num">Comments</th><th scope="col" class="num">Score</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <thead><tr><th scope="col"><span class="visually-hidden">Select</span></th><th scope="col">Rank</th><th scope="col">Article</th><th scope="col">Status</th><th scope="col" class="num">Reads</th><th scope="col" class="num">Comments</th><th scope="col" class="num">Score</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
       <tbody>
       ${articles.length ? articles.map((a) => {
         const img = getImage(a.cover_image_id);
         return html`<tr>
+        <td><input type="checkbox" form="bulk" name="ids" value="${a.id}" aria-label="Select: ${a.title}"></td>
         <td class="rank">${a.rank ? `#${a.rank}` : '—'}</td>
         <td class="title-cell">
           ${img ? html`<img src="${imageUrl(img, JSON.parse(img.widths)[0])}" alt="" width="64" height="40" loading="lazy">` : html`<span class="noimg" aria-hidden="true"></span>`}
@@ -111,7 +130,7 @@ export function dashboardPage(req, res, { articles, totals, filter, q }) {
         <td class="num">${a.score != null ? a.score.toFixed(2) : '—'}</td>
         <td class="actions"><a href="/admin/articles/${a.id}/edit">Edit</a>${a.status === 'published' ? html` <a href="/rumor/${a.slug}" target="_blank" rel="noopener">View</a>` : ''}</td>
       </tr>`;
-      }) : html`<tr><td colspan="7" class="empty">No articles found.</td></tr>`}
+      }) : html`<tr><td colspan="8" class="empty">No articles found.</td></tr>`}
       </tbody>
     </table>
     </div>
@@ -286,17 +305,22 @@ export function mediaPage(req, res, { images }) {
   });
 }
 
-export function commentsPage(req, res, { comments, filter }) {
-  const tab = (key, label) => html`<a href="/admin/comments?status=${key}" ${filter === key ? html`aria-current="page"` : ''}>${label}</a>`;
+export function commentsPage(req, res, { comments, filter, q = '' }) {
+  const tab = (key, label) => html`<a href="/admin/comments?${new URLSearchParams({ status: key, ...(q ? { q } : {}) })}" ${filter === key ? html`aria-current="page"` : ''}>${label}</a>`;
   const act = (c, action, label, cls = '') => html`<form method="post" action="/admin/comments/${c.id}/${action}" ${action === 'delete' ? html`data-confirm="Delete this comment permanently?"` : ''}>
     <input type="hidden" name="_csrf" value="${req.admin.csrf}"><button class="btn ${cls}">${label}</button></form>`;
   return adminLayout(req, res, {
     title: 'Comments', active: 'comments',
     body: html`<div class="page-head"><h1>Comments</h1></div>
-    <nav class="tabs" aria-label="Filter comments">${tab('all', 'All')}${tab('pending', 'Awaiting review')}${tab('visible', 'Visible')}${tab('hidden', 'Hidden')}</nav>
+    <div class="toolbar">
+      <nav class="tabs" aria-label="Filter comments">${tab('all', 'All')}${tab('pending', 'Awaiting review')}${tab('visible', 'Visible')}${tab('hidden', 'Hidden')}</nav>
+      <form method="get" action="/admin/comments" class="search" role="search"><input type="hidden" name="status" value="${filter}">
+        <label class="visually-hidden" for="cq">Search comments</label><input id="cq" name="q" type="search" placeholder="Search name, comment, article…" value="${q}"><button class="btn">Search</button></form>
+    </div>
+    ${comments.length ? bulkBar(req, 'comments', [['approve', 'Approve / show'], ['hide', 'Hide']], 'Delete the selected comments permanently? This cannot be undone.') : ''}
     <ul class="comment-admin">
       ${comments.map((c) => html`<li>
-        <p><strong>${c.name}</strong> on <a href="/rumor/${c.slug}#comment-${c.id}" target="_blank" rel="noopener">${c.title}</a> · ${timeAgo(c.created_at)} <span class="pill pill-${c.status}">${c.status}</span></p>
+        <p><input type="checkbox" form="bulk" name="ids" value="${c.id}" aria-label="Select comment by ${c.name}"> <strong>${c.name}</strong> on <a href="/rumor/${c.slug}#comment-${c.id}" target="_blank" rel="noopener">${c.title}</a> · ${timeAgo(c.created_at)} <span class="pill pill-${c.status}">${c.status}</span></p>
         <p class="comment-text">${c.body}</p>
         <div class="row">
           ${c.status !== 'visible' ? act(c, 'approve', 'Approve / show') : ''}

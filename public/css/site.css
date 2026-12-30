@@ -268,3 +268,8 @@ figcaption { font-size: .82rem; color: var(--muted); margin-top: 8px; }
 .btn-bell { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line); }
 .btn-bell svg { width: 20px; height: 20px; fill: currentColor; }
 @media print { .notify { display: none; } }
+
+/* Announcement bar (admin → Settings) */
+.site-banner { background: var(--accent); color: var(--accent-ink); font-weight: 700; text-align: center; }
+.site-banner p { margin: 0; padding-block: 10px; }
+.site-banner a:hover { color: inherit; }

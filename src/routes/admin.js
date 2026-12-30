@@ -8,14 +8,17 @@ import { filePath, deleteSubmission } from '../submissions.js';
 import { QUESTIONS, runScan, isRunning, nextRunLabel, DEFAULT_CELEBS, DEFAULT_PLACES } from '../radar.js';
 import { getSetting, setSetting } from '../db.js';
 import { STORED, autoCategories } from '../categories.js';
-import { createSession, destroySession, verifyPassword, requireAdmin, requireCsrf, rateLimit, hashPassword } from '../security.js';
+import { createSession, destroySession, destroyOtherSessions, verifyPassword, requireAdmin, requireCsrf, rateLimit, hashPassword } from '../security.js';
 import { rankedArticles, uniqueSlug } from '../articles.js';
 import { createImage, replaceImage, deleteImage, getImage, imageUsage, publicImage } from '../images.js';
 import { renderMarkdown } from '../markdown.js';
 import { slugify } from '../html.js';
 import { aiEnabled, startDraft, jobFor } from '../ai-writer.js';
-import { fillStatus, weeklyStatus, runWeekly, hottestFind, expiringSoon, isOn, EXPIRE_DAYS } from '../automation.js';
-import { pushStatus } from '../notifications.js';
+import { fillStatus, weeklyStatus, runWeekly, hottestFind, expiringSoon, isOn, pushNow, EXPIRE_DAYS } from '../automation.js';
+import { pushStatus, weeklyMessage } from '../notifications.js';
+import { overviewPage, subscribersPage, settingsPage, accountPage } from '../views/admin-manage.js';
+import { siteSettings, saveSiteSettings, overviewData } from '../site-settings.js';
+import { sendBackup } from '../backup.js';
 
 export const router = express.Router();
 
@@ -40,11 +43,13 @@ const DUMMY_HASH = await hashPassword('timing-equaliser-' + Math.random());
 router.get('/login', (req, res) => (req.admin ? res.redirect(303, '/admin') : send(res, loginPage(req, res))));
 
 router.post('/login', loginLimiter, async (req, res) => {
-  const username = String(req.body.username || '').trim().slice(0, 80);
   const password = String(req.body.password || '').slice(0, 200);
-  const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
-  const ok = await verifyPassword(password, user ? user.password_hash : DUMMY_HASH);
-  if (!user || !ok) return send(res, loginPage(req, res, { error: 'Incorrect username or password.', username }), 401);
+  // Sign-in asks for the password only, so check it against each admin.
+  const users = db.prepare('SELECT * FROM users ORDER BY id').all();
+  if (!users.length) await verifyPassword(password, DUMMY_HASH);
+  let user = null;
+  for (const u of users) if (await verifyPassword(password, u.password_hash)) user ??= u;
+  if (!user) return send(res, loginPage(req, res, { error: 'Incorrect password.' }), 401);
   createSession(res, user.id);
   res.redirect(303, '/admin');
 });
@@ -53,8 +58,62 @@ router.use(requireAdmin);
 
 router.post('/logout', requireCsrf, (req, res) => { destroySession(req, res); res.redirect(303, '/admin/login'); });
 
-// ---------- Articles ----------
+// ---------- Overview ----------
 router.get('/', (req, res) => {
+  const problems = [['Weekly article', 'weekly_last_error'], ['Article top-up', 'fill_last_error']]
+    .filter(([, key]) => getSetting(key)).map(([label, key]) => `${label}: ${getSetting(key)}`);
+  send(res, overviewPage(req, res, { d: overviewData(), aiOn: aiEnabled(), automationOff: process.env.AUTOMATION_DISABLED === 'true', problems }));
+});
+
+// ---------- Subscribers ----------
+router.get('/subscribers', (req, res) => {
+  const subs = db.prepare('SELECT id, status, device, consent_at, last_sent_at FROM push_subscribers ORDER BY consent_at DESC LIMIT 500').all();
+  send(res, subscribersPage(req, res, { subs, push: pushStatus(), autoOn: isOn('auto_push'), message: weeklyMessage() }));
+});
+router.post('/subscribers/send', requireCsrf, async (req, res) => {
+  const r = await pushNow();
+  const problem = !r ? 'Nothing was sent: there is no article to send, or a send is already running.'
+    : r.failed ? `${r.sent} sent, ${r.failed} failed. Press send again to retry the failed ones.`
+    : !r.sent ? 'Nothing was sent: everyone already had this week’s notification.' : '';
+  res.redirect(303, `/admin/subscribers?${problem ? `err=${encodeURIComponent(problem)}` : 'msg=pushsent'}`);
+});
+router.post('/subscribers/:id/delete', requireCsrf, (req, res) => {
+  db.prepare('DELETE FROM push_subscribers WHERE id = ?').run(Number(req.params.id));
+  res.redirect(303, '/admin/subscribers?msg=subscriberdeleted');
+});
+
+// ---------- Site settings ----------
+router.get('/settings', (req, res) => send(res, settingsPage(req, res, { v: siteSettings() })));
+router.post('/settings', requireCsrf, (req, res) => {
+  const error = saveSiteSettings(req.body);
+  if (!error) return res.redirect(303, '/admin/settings?msg=settingssaved');
+  const off = { site_banner_on: 'off', tips_open: 'off', notify_popup: 'off' }; // unticked boxes aren't sent
+  send(res, settingsPage(req, res, { v: { ...siteSettings(), ...off, ...req.body }, error }), 400);
+});
+
+// ---------- Account and backup ----------
+const account = (req, res, error, status = 200) => send(res, accountPage(req, res, {
+  error, sessions: db.prepare('SELECT COUNT(*) n FROM sessions WHERE user_id = ? AND expires_at > ?').get(req.admin.id, Date.now()).n,
+}), status);
+const passwordLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'Too many attempts. Try again in 15 minutes.' });
+router.get('/account', (req, res) => account(req, res));
+router.post('/account/password', requireCsrf, passwordLimiter, async (req, res) => {
+  const { current = '', password = '', repeat = '' } = req.body;
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.admin.id);
+  if (!(await verifyPassword(String(current).slice(0, 200), user.password_hash))) return account(req, res, 'The current password is not right.', 400);
+  if (String(password).length < 10 || String(password).length > 200) return account(req, res, 'The new password must be 10 to 200 characters.', 400);
+  if (password !== repeat) return account(req, res, 'The two new passwords don’t match.', 400);
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await hashPassword(String(password)), user.id);
+  destroyOtherSessions(req);
+  res.redirect(303, '/admin/account?msg=passwordchanged');
+});
+router.post('/account/sign-out-others', requireCsrf, (req, res) => { destroyOtherSessions(req); res.redirect(303, '/admin/account?msg=othersout'); });
+router.post('/backup', requireCsrf, (req, res, next) => sendBackup(res, next));
+
+// ---------- Articles ----------
+const idList = (v) => [...new Set([].concat(v || []).map(Number).filter(Number.isInteger))];
+
+router.get('/articles', (req, res) => {
   const filter = ['published', 'draft'].includes(req.query.status) ? req.query.status : 'all';
   const q = String(req.query.q || '').trim().slice(0, 100);
   const { trending } = rankedArticles();
@@ -74,6 +133,21 @@ router.get('/', (req, res) => {
 
 const EMPTY = { id: 0, title: '', slug: '', excerpt: '', body: '', cover_image_id: null, location_name: '', location_address: '', neighbourhood: '',
   celebrities: '', tags: '', categories: '', faq: '', meta_title: '', meta_description: '', author_name: 'Rumors Toronto', status: 'draft', featured: 0, fiction: 1, published_at: '' };
+
+const BULK = {
+  publish: "UPDATE articles SET status = 'published', published_at = COALESCE(published_at, strftime('%Y-%m-%dT%H:%M:%fZ','now')), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
+  unpublish: "UPDATE articles SET status = 'draft', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
+  feature: 'UPDATE articles SET featured = 1 WHERE id = ?',
+  unfeature: 'UPDATE articles SET featured = 0 WHERE id = ?',
+  delete: 'DELETE FROM articles WHERE id = ?',
+};
+router.post('/articles/bulk', requireCsrf, (req, res) => {
+  const ids = idList(req.body.ids);
+  const sql = Object.hasOwn(BULK, req.body.action) ? BULK[req.body.action] : '';
+  if (!ids.length || !sql) return res.redirect(303, `/admin/articles?err=${encodeURIComponent('Tick at least one article and choose an action.')}`);
+  tx(() => { const st = db.prepare(sql); for (const id of ids) st.run(id); });
+  res.redirect(303, '/admin/articles?msg=bulkdone');
+});
 
 router.get('/articles/new', (req, res) => send(res, editorPage(req, res, { a: EMPTY })));
 
@@ -148,7 +222,7 @@ router.post('/articles/:id', articleFields, requireCsrf, async (req, res, next) 
 
 router.post('/articles/:id/delete', requireCsrf, (req, res) => {
   db.prepare('DELETE FROM articles WHERE id = ?').run(Number(req.params.id));
-  res.redirect(303, '/admin?msg=deleted');
+  res.redirect(303, '/admin/articles?msg=deleted');
 });
 
 // ---------- Images ----------
@@ -198,10 +272,13 @@ router.post('/api/preview', express.json({ limit: '200kb' }), requireCsrf, (req,
 // ---------- Comments ----------
 router.get('/comments', (req, res) => {
   const filter = ['pending', 'visible', 'hidden'].includes(req.query.status) ? req.query.status : 'all';
+  const q = String(req.query.q || '').trim().slice(0, 100);
+  const where = []; const args = [];
+  if (filter !== 'all') { where.push('c.status = ?'); args.push(filter); }
+  if (q) { where.push('(instr(lower(c.name), ?) OR instr(lower(c.body), ?) OR instr(lower(a.title), ?))'); args.push(...Array(3).fill(q.toLowerCase())); }
   const comments = db.prepare(`SELECT c.*, a.title, a.slug FROM comments c JOIN articles a ON a.id = c.article_id
-    ${filter === 'all' ? '' : 'WHERE c.status = ?'} ORDER BY (c.status = 'pending') DESC, c.created_at DESC LIMIT 300`)
-    .all(...(filter === 'all' ? [] : [filter]));
-  send(res, commentsPage(req, res, { comments, filter }));
+    ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY (c.status = 'pending') DESC, c.created_at DESC LIMIT 300`).all(...args);
+  send(res, commentsPage(req, res, { comments, filter, q }));
 });
 
 function setCommentStatus(id, status) {
@@ -216,8 +293,18 @@ function setCommentStatus(id, status) {
 const back = (req, msg) => {
   const ref = req.get('referer');
   const u = ref ? new URL(ref) : null;
-  return `/admin/comments?${u?.searchParams.get('status') ? `status=${slugify(u.searchParams.get('status'))}&` : ''}msg=${msg}`;
+  const keep = new URLSearchParams();
+  for (const k of ['status', 'q']) if (u?.searchParams.get(k)) keep.set(k, u.searchParams.get(k).slice(0, 100));
+  keep.set('msg', msg);
+  return `/admin/comments?${keep}`;
 };
+router.post('/comments/bulk', requireCsrf, (req, res) => {
+  const status = { approve: 'visible', hide: 'hidden', delete: null }[req.body.action];
+  const ids = idList(req.body.ids);
+  if (!ids.length || status === undefined) return res.redirect(303, `/admin/comments?err=${encodeURIComponent('Tick at least one comment and choose an action.')}`);
+  for (const id of ids) setCommentStatus(id, status);
+  res.redirect(303, back(req, 'bulkcomments'));
+});
 router.post('/comments/:id/approve', requireCsrf, (req, res) => { setCommentStatus(Number(req.params.id), 'visible'); res.redirect(303, back(req, 'comment')); });
 router.post('/comments/:id/hide', requireCsrf, (req, res) => { setCommentStatus(Number(req.params.id), 'hidden'); res.redirect(303, back(req, 'comment')); });
 router.post('/comments/:id/delete', requireCsrf, (req, res) => { setCommentStatus(Number(req.params.id), null); res.redirect(303, back(req, 'commentdeleted')); });

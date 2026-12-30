@@ -4,12 +4,13 @@ import { saveAudio, savePhoto } from '../submissions.js';
 import { db, refreshCommentCount } from '../db.js';
 import { config } from '../config.js';
 import { rankedArticles, getPublishedBySlug, celebrityIndex, articlesForTag, tagLabel, statusLine } from '../articles.js';
-import { homePage, articlePage, tagPage, notFoundPage, commentItem, sendRumorPage, categoryPage, notificationsPage } from '../views/public.js';
+import { homePage, articlePage, tagPage, notFoundPage, commentItem, sendRumorPage, categoryPage, notificationsPage, tipsClosedPage } from '../views/public.js';
 import { bySlug, articlesIn, trendingTop } from '../categories.js';
 import { send } from '../views/layout.js';
 import { signToken, readToken, visitorId, rateLimit, sameOrigin, BOT_UA, clientIp, deviceId, ensureDeviceId } from '../security.js';
 import { publicKey, cleanSubscription, subscribe, unsubscribe, refresh, isSubscribed } from '../notifications.js';
 import { list, slugify } from '../html.js';
+import { site, hasBlockedWord } from '../site-settings.js';
 
 export const router = express.Router();
 const PER_PAGE = 12;
@@ -98,6 +99,7 @@ router.post('/rumor/:slug/comments', sameOrigin, commentLimiter, (req, res, next
     ? res.status(status).json({ error: msg })
     : renderArticle(req, res, a, { notice: msg, form: { name, body } }, status));
 
+  if (site('comments_mode') === 'closed') return fail('Comments are closed.', 403);
   if (req.body.website) return wantsJson ? res.json({ ok: true, pending: true }) : res.redirect(303, `/rumor/${a.slug}?commented=pending#comments`);
   if (!tok || tok.id !== a.id || tok.ageMs > 1000 * 60 * 60 * 24) return fail('Your session expired. Please reload the page and try again.');
   if (tok.ageMs < 3000) return fail('That was fast! Please take a moment and try again.');
@@ -105,17 +107,18 @@ router.post('/rumor/:slug/comments', sameOrigin, commentLimiter, (req, res, next
   if (body.length < 2) return fail('Please write a comment.');
 
   const hasLink = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|ca|ru|xyz)\b)/i.test(body);
-  const status = hasLink ? 'pending' : 'visible';
+  const held = hasLink || site('comments_mode') === 'review' || hasBlockedWord(`${name} ${body}`);
+  const status = held ? 'pending' : 'visible';
   const info = db.prepare('INSERT INTO comments (article_id, name, body, status, visitor) VALUES (?,?,?,?,?)')
     .run(a.id, name, body, status, visitorId(req));
   refreshCommentCount(a.id);
 
   if (wantsJson) {
     const c = db.prepare('SELECT id, name, body, created_at FROM comments WHERE id = ?').get(info.lastInsertRowid);
-    return res.json({ ok: true, pending: hasLink, html: hasLink ? '' : String(commentItem(c)),
+    return res.json({ ok: true, pending: held, html: held ? '' : String(commentItem(c)),
       count: db.prepare('SELECT comments_count FROM articles WHERE id = ?').get(a.id).comments_count });
   }
-  res.redirect(303, `/rumor/${a.slug}?commented=${hasLink ? 'pending' : '1'}#comments`);
+  res.redirect(303, `/rumor/${a.slug}?commented=${held ? 'pending' : '1'}#comments`);
 });
 
 // ---------- Qualified views (10+ seconds of visible time) ----------
@@ -141,6 +144,12 @@ const tipUpload = multer({
   limits: { fileSize: 15 * 1024 * 1024, files: 2, fields: 20, fieldSize: 20 * 1024 },
 });
 const tipLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 8, message: 'You’ve sent a lot of tips this hour. Please try again later.' });
+
+router.use('/send-a-rumor', (req, res, next) => {
+  if (site('tips_open') === 'on') return next();
+  if (wantsJson(req)) return res.status(403).json({ error: 'Tips are closed right now.' });
+  send(res, tipsClosedPage(res), req.method === 'GET' ? 200 : 403);
+});
 
 router.get('/send-a-rumor', (req, res) => {
   shortCache(res);

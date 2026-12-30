@@ -7,6 +7,25 @@
   document.querySelectorAll('form[data-confirm]').forEach((f) =>
     f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
 
+  document.querySelectorAll('button[data-confirm]').forEach((b) =>
+    b.addEventListener('click', (e) => { if (!confirm(b.dataset.confirm)) e.preventDefault(); }));
+
+  // Bulk actions: "Select all", and buttons stay off until something is ticked.
+  const bulk = document.getElementById('bulk');
+  if (bulk) {
+    const all = bulk.querySelector('[data-check-all]');
+    const boxes = [...document.querySelectorAll('input[name="ids"][form="bulk"]')];
+    const upd = () => {
+      const n = boxes.filter((b) => b.checked).length;
+      all.checked = n === boxes.length;
+      all.indeterminate = n > 0 && n < boxes.length;
+      bulk.querySelectorAll('button').forEach((b) => { b.disabled = !n; });
+    };
+    all.addEventListener('change', () => { boxes.forEach((b) => { b.checked = all.checked; }); upd(); });
+    boxes.forEach((b) => b.addEventListener('change', upd));
+    upd();
+  }
+
   // Character counters.
   document.querySelectorAll('[data-count]').forEach((el) => {
     const label = document.querySelector(`label[for="${el.id}"]`);

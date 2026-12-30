@@ -41,7 +41,7 @@ app.use(express.static(path.join(ROOT, 'public'), {
   setHeaders: (res, file) => res.set('Cache-Control', path.basename(file) === 'sw.js' ? 'no-cache' : /\.(css|js)$/.test(file) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400'),
 }));
 
-app.use(express.urlencoded({ extended: false, limit: '200kb', parameterLimit: 100 }));
+app.use(express.urlencoded({ extended: false, limit: '200kb', parameterLimit: 1000 }));
 app.use(loadSession);
 
 app.use(seoRouter);

@@ -10,7 +10,7 @@ npm run seed        # 10 starter articles with placeholder cover art (safe to re
 npm run dev         # http://localhost:3000  ·  admin at /admin
 ```
 
-The first admin is created from `ADMIN_USER` / `ADMIN_PASSWORD` in `.env` (min 12 chars). To add or reset one later: `npm run create-admin -- <username>`.
+The first admin is created from `ADMIN_USER` / `ADMIN_PASSWORD` in `.env` (min 12 chars). Sign-in asks for the password only. Change it in admin → Account. To add or reset an admin from the command line: `npm run create-admin -- <username>`.
 
 ## What's where
 
@@ -19,7 +19,7 @@ The first admin is created from `ADMIN_USER` / `ADMIN_PASSWORD` in `.env` (min 1
 | `/` | Homepage: #1 story, trending list, celebrity chips, latest, most discussed |
 | `/rumor/:slug` | Article + comments (also `/rumor/:slug.md` for AI tools) |
 | `/tag/:slug` | Auto-generated celebrity / topic landing pages ("Drake spotted in Toronto") |
-| `/admin` | Articles (ranked), editor, image library, comment moderation |
+| `/admin` | Overview, articles, images, rumor tips, Web radar, comments, subscribers, site settings, account and backup (linked from the footer) |
 | `/sitemap.xml`, `/feed.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt` | Search & AI discovery |
 
 ## Ranking
