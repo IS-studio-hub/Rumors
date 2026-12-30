@@ -12,11 +12,14 @@ async function getJson(url) {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const json = await res.json();
   // A busy search answers 200 with an error inside. That is not "no photo exists".
+  if (/^cirrussearch/.test(json.error?.code)) throw new SearchBusy(json.error.code);
   if (json.error) throw new Busy(json.error.code || 'API error');
   return json;
 }
 /** Wikimedia is overloaded or asked us to slow down: stop, and try again later. */
 export class Busy extends Error {}
+/** Only the search is overloaded; browsing photo categories still works. */
+class SearchBusy extends Error {}
 const strip = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 
 const INFO = 'prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=1600&format=json&formatversion=2&origin=*';
@@ -47,6 +50,12 @@ async function commonsSearch(query, ok = () => true) {
   return hits.find((h) => h.width >= h.height) || hits[0] || null; // prefer landscape
 }
 
+/** Landscape photos from a Commons category. Doesn't use the search, so it works while that is overloaded. */
+async function commonsCategory(category, ok) {
+  const c = await getJson(`https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtype=file&gcmlimit=50&gcmtitle=${encodeURIComponent(`Category:${category}`)}&${INFO}`);
+  return (c?.query?.pages || []).map(usable).find((h) => h && h.width >= h.height && h.width <= h.height * 2.2 && ok(h)) || null;
+}
+
 async function download(hit) {
   const res = await fetch(hit.url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -60,10 +69,8 @@ async function download(hit) {
   return buf;
 }
 
-// Rooms inside a bigger venue, where photos are filed under the venue's name.
-const VENUES = { 'drake underground': 'Drake Hotel', 'drake commissary': 'Drake Hotel' };
-// General Toronto photos for stories where nothing closer exists.
-const GENERAL = { nightlife: ['Toronto skyline night', 'Toronto night street'], 'hot-spots': ['Toronto restaurant', 'Toronto patio'], entertainment: ['Toronto concert', 'Toronto theatre'] };
+// Venues whose photos are in a Commons category (rooms use their building's).
+const VENUE_CATEGORIES = { 'drake underground': 'Drake Hotel (Toronto)', 'drake hotel': 'Drake Hotel (Toronto)', 'the drake hotel': 'Drake Hotel (Toronto)' };
 const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ');
 
 /**
@@ -78,18 +85,23 @@ export async function findCoverImage({ celebrities = [], place = '', neighbourho
     const last = plain(name).trim().split(' ').at(-1);
     attempts.push({ subject: name, isPerson: true, run: () => wikipediaPortrait(name) });
     // The file must carry the person's name, so a search can't return a photo of someone else.
-    attempts.push({ subject: name, isPerson: true, run: () => commonsSearch(`"${name}"`, (h) => plain(h.fileName).split(' ').includes(last)) });
+    attempts.push({ subject: name, isPerson: true, search: true, run: () => commonsSearch(`"${name}"`, (h) => plain(h.fileName).split(' ').includes(last)) });
   }
-  const venue = VENUES[place.toLowerCase()] || place;
-  if (venue) attempts.push({ subject: venue, run: () => commonsSearch(`"${venue}" Toronto`, fresh) });
-  if (neighbourhood) attempts.push({ subject: neighbourhood, run: () => commonsSearch(`"${neighbourhood}" Toronto`, fresh) });
-  for (const q of [...(GENERAL[section] || []), 'Toronto skyline', 'Toronto street']) attempts.push({ subject: 'Toronto', run: () => commonsSearch(q, (h) => fresh(h) && /toronto/i.test(h.fileName)) });
+  const known = VENUE_CATEGORIES[place.toLowerCase()];
+  if (known) attempts.push({ subject: place, run: () => commonsCategory(known, fresh) });
+  if (place) attempts.push({ subject: place, search: true, run: () => commonsSearch(`"${place}" Toronto`, fresh) });
+  if (neighbourhood) attempts.push({ subject: neighbourhood, search: true, run: () => commonsSearch(`"${neighbourhood}" Toronto`, fresh) });
+  // Nothing closer: a general Toronto photo.
+  for (const c of [...(section === 'nightlife' ? ['Night in Toronto'] : []), 'Skyline of Toronto']) attempts.push({ subject: 'Toronto', run: () => commonsCategory(c, fresh) });
+  let searchBusy = false;
   for (const a of attempts) {
+    if (a.search && searchBusy) continue;
     try {
       const hit = await a.run();
       if (hit) return { ...hit, credit: a.isPerson ? hit.credit : `File photo. ${hit.credit}`.slice(0, 200), buffer: await download(hit), subject: a.subject, isPerson: Boolean(a.isPerson) };
     } catch (e) {
       if (e instanceof Busy) throw e;
+      if (e instanceof SearchBusy) searchBusy = true;
       console.warn(`Image lookup (${a.subject}):`, e.message);
     }
     await new Promise((r) => setTimeout(r, 1000)); // be polite
