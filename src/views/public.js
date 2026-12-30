@@ -25,6 +25,11 @@ function celebChips(a, max = 3) {
   return html`<ul class="chips" aria-label="Celebrities mentioned">${names.map((c) => html`<li><a class="chip" href="/tag/${slugify(c)}">${c}</a></li>`)}</ul>`;
 }
 
+// Commons repeats the text for unknown authors ("Unknown authorUnknown author").
+const creditLine = (img) => img.credit.replace(/(Unknown (?:author|photographer))(?:\s*\1)+/gi, '$1');
+/** Shorter credit for cards: photographer and licence. The article page has the full line. */
+const shortCredit = (img) => creditLine(img).replace(/^File photo\. /, '').replace(/ via Wikimedia Commons$/, '');
+
 function card(a, { size = 'md', eager = false, headingLevel = 3 } = {}) {
   const img = getImage(a.cover_image_id);
   const h = `h${headingLevel}`;
@@ -32,6 +37,7 @@ function card(a, { size = 'md', eager = false, headingLevel = 3 } = {}) {
     ${img ? html`<a class="card-media" href="/rumor/${a.slug}" tabindex="-1" aria-hidden="true">${picture(img, {
       sizes: size === 'lg' ? '(max-width: 900px) 100vw, 860px' : '(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 380px',
       eager, alt: '' })}</a>` : ''}
+    ${img?.credit ? html`<p class="card-credit">${shortCredit(img)}</p>` : ''}
     <div class="card-body">
       <p class="kicker">${fictionBadge(a)}<span class="pin" aria-hidden="true">●</span> ${whereLine(a)}</p>
       ${raw(`<${h} class="card-title">`)}<a href="/rumor/${a.slug}">${a.title}</a>${raw(`</${h}>`)}
@@ -234,7 +240,7 @@ export function articlePage(res, { a, comments, related, viewToken, commentToken
       ${a.fiction ? html`<p class="fiction-note"><strong>This story is fiction.</strong> The narrator, events and quotes are invented. ${celebs.length ? celebs.join(', ') : 'The people named'} and ${a.location_name || 'the venue'} had no part in it.</p>` : ''}
     </header>
 
-    ${img ? html`<figure class="article-cover">${picture(img, { eager: true, sizes: '(max-width: 900px) 100vw, 860px' })}${img.credit ? html`<figcaption>${img.credit}</figcaption>` : ''}</figure>` : ''}
+    ${img ? html`<figure class="article-cover">${picture(img, { eager: true, sizes: '(max-width: 900px) 100vw, 860px' })}${img.credit ? html`<figcaption>${creditLine(img)}</figcaption>` : ''}</figure>` : ''}
 
     <aside class="tldr" aria-label="Quick facts">
       <h2>${kind === 'tip' ? 'The rumour' : 'The story'} in 30 seconds</h2>
