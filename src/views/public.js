@@ -59,7 +59,7 @@ export function homePage(res, { ranked, celebs, page, pageCount, latestPage }) {
     ? 'Rumors | Toronto Celebrity News & Sightings'
     : `Latest Toronto Celebrity Stories, Page ${page} | Rumors`;
   const names = celebs.slice(0, 5).map((c) => c.name).join(', ');
-  const description = `Toronto celebrity news from published reports${names ? `, featuring ${names} and more` : ''}, plus unverified reader tips and stories clearly marked as fiction.`;
+  const description = `Toronto celebrity news from published reports${names ? `, featuring ${names} and more` : ''}, plus unverified reader tips.`;
 
   const body = html`
   <h1 class="visually-hidden">Rumors: Toronto celebrity news and sightings</h1>
@@ -106,7 +106,7 @@ export function homePage(res, { ranked, celebs, page, pageCount, latestPage }) {
 
   ${isFirst ? html`<section class="wrap about-box" aria-labelledby="about-h">
     <h2 id="about-h">What is Rumors?</h2>
-    <p><strong>Rumors</strong> is a Toronto entertainment site. Stories marked <strong>Fiction</strong> are invented: the places are real, but the narrators, events and quotes are made up. News stories are written with AI from published reports, which are listed under each story. Reader tips are unverified. Everything is ranked by how much people are reading and talking about it.</p>
+    <p><strong>Rumors</strong> is a Toronto entertainment site. News stories are written with AI from published reports, which are listed under each story. Reader tips are unverified. Everything is ranked by how much people are reading and talking about it.</p>
   </section>` : ''}`;
 
   return layout(res, {

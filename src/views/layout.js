@@ -24,7 +24,7 @@ export const organization = () => ({
   name: config.siteName,
   url: `${config.siteUrl}/`,
   logo: { '@type': 'ImageObject', url: abs('/icon-512.png'), width: 512, height: 512 },
-  description: 'Rumors is a Toronto entertainment site publishing celebrity news based on published reports, unverified tips from readers, and stories labelled as fiction.',
+  description: 'Rumors is a Toronto entertainment site publishing celebrity news based on published reports, along with unverified tips from readers.',
   areaServed: { '@type': 'City', name: 'Toronto', containedInPlace: { '@type': 'AdministrativeArea', name: 'Ontario, Canada' } },
   knowsAbout: ['Toronto celebrity sightings', 'Canadian celebrities', 'Celebrity rumours', 'TIFF', 'Toronto restaurants', 'Yorkville'],
 });
@@ -106,7 +106,7 @@ ${o.body}
     <div>
       <p class="brand brand-sm">Rumors<span class="brand-dot" aria-hidden="true">.</span></p>
       <p>${site('site_footer_about') || html`<strong>Rumors</strong> covers celebrities around Toronto, Ontario, from Yorkville patios and King West dining rooms to Queen West bars and the Distillery District.`}</p>
-      <p class="fine">Stories marked <strong>Fiction</strong> are invented for entertainment: the events and quotes did not happen. News stories are written with AI from the published reports they list. Reader tips are <strong>unverified</strong>. Nothing here is confirmed or endorsed by the people or venues named. Spotted someone? Tell us in the comments.</p>
+      <p class="fine">News stories are written with AI from the published reports they list. Reader tips are <strong>unverified</strong>. Nothing here is confirmed or endorsed by the people or venues named. Spotted someone? Tell us in the comments.</p>
     </div>
     <nav aria-label="Footer">
       <ul class="footer-links">

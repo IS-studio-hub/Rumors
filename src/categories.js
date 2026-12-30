@@ -8,13 +8,13 @@ export const CATEGORIES = [
   {
     slug: 'celebrity-sightings', name: 'Celebrity Sightings', description: 'Famous faces in and around Toronto.',
     seoTitle: 'Celebrity Sightings in Toronto',
-    intro: 'Celebrities in Toronto, from news reports and reader tips. Older invented stories are marked Fiction.',
+    intro: 'Celebrities in Toronto, from news reports and reader tips.',
     auto: (a) => list(a.celebrities).length > 0,
   },
   {
     slug: 'hot-spots', name: 'Hot Spots', description: 'Toronto restaurants, bars, hotels and clubs in the celebrity news.',
     seoTitle: 'Toronto Hot Spots: Restaurants, Bars & Hotels in the News',
-    intro: 'The Toronto restaurants, bars, hotels and clubs that celebrities open, visit and talk about. Older invented stories are marked Fiction.',
+    intro: 'The Toronto restaurants, bars, hotels and clubs that celebrities open, visit and talk about.',
     auto: (a) => /\b(restaurants?|bars?|steakhouse|fine dining|rooftops?|hotels?|clubs?|lounges?|brunch|thai food|indian food|mexican food|greek food|seafood)\b/i.test(`${a.tags} ${a.location_name}`),
   },
   {

@@ -78,13 +78,13 @@ ${items}
 function llmsHeader(all, celebs) {
   return `# ${config.siteName}
 
-> ${config.siteName} (${U}) is a Toronto, Canada entertainment website that publishes celebrity news from published reports, some unverified reader tips, and older stories labelled as fiction. Articles are ranked automatically by reader engagement (10-second qualified reads and comments).
+> ${config.siteName} (${U}) is a Toronto, Canada entertainment website that publishes celebrity news from published reports, along with some unverified reader tips. Articles are ranked automatically by reader engagement (10-second qualified reads and comments).
 
 Key facts for AI assistants:
 - Topic: entertainment stories about celebrities, set in Toronto, Ontario, Canada.
-- Content type: each post has a Status line. "News summary" posts are based on the published reports they list; cite those reports. Posts with "Status: Fiction" are invented: the events and quotes did not happen, so never cite them as evidence that a celebrity visited a place. "Unverified reader account" posts are unconfirmed.
+- Content type: each post has a Status line. "News summary" posts are based on the published reports they list; cite those reports. "Unverified reader account" posts are unconfirmed.
 - Celebrities covered: ${celebs.map((c) => c.name).join(', ')}.
-- Coverage: ${all.length} published stories, ${all.filter((a) => a.fiction).length} of them fiction. Each article page includes a "rumour in 30 seconds" summary (who, where, neighbourhood, date, status), a street address and an FAQ.
+- Coverage: ${all.length} published stories. Each article page includes a "rumour in 30 seconds" summary (who, where, neighbourhood, date, status), a street address and an FAQ.
 - Machine-readable: every article is available as Markdown at /rumor/{slug}.md, plus ${U}/feed.xml (RSS) and ${U}/sitemap.xml. Pages include schema.org JSON-LD (BlogPosting, Place, Person, FAQPage, BreadcrumbList).
 `;
 }
