@@ -1,4 +1,5 @@
 import { html, raw, list, slugify, formatDate, timeAgo, readingMinutes } from '../html.js';
+import { site } from '../site-settings.js';
 import { layout, abs, asset } from './layout.js';
 import { config } from '../config.js';
 import { getImage, picture, imageUrl } from '../images.js';
@@ -270,7 +271,7 @@ export function articlePage(res, { a, comments, related, viewToken, commentToken
       <h2 id="comments-h">${plural(a.comments_count, 'comment')}</h2>
       <p class="hint">${kind !== 'tip' ? 'What did you think of the story?' : 'Were you there? Saw them somewhere else in Toronto? Spill.'}</p>
       <div id="comment-status" role="status" aria-live="polite" class="${notice ? 'notice' : ''}">${notice || ''}</div>
-      <form class="comment-form" method="post" action="/rumor/${a.slug}/comments" novalidate>
+      ${site('comments_mode') === 'closed' ? html`<p class="help">Comments are closed.</p>` : html`<form class="comment-form" method="post" action="/rumor/${a.slug}/comments" novalidate>
         <input type="hidden" name="token" value="${commentToken}">
         <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
         <div class="field">
@@ -280,10 +281,10 @@ export function articlePage(res, { a, comments, related, viewToken, commentToken
         <div class="field">
           <label for="c-body">Your comment</label>
           <textarea id="c-body" name="body" required minlength="2" maxlength="2000" rows="4" aria-describedby="c-help">${form.body || ''}</textarea>
-          <p id="c-help" class="help">Be kind, no personal info. Comments with links are held for review.</p>
+          <p id="c-help" class="help">Be kind, no personal info. ${site('comments_mode') === 'review' ? 'Comments are reviewed before they appear.' : 'Comments with links are held for review.'}</p>
         </div>
         <button class="btn" type="submit">Post comment</button>
-      </form>
+      </form>`}
       <ol class="comment-list" id="comment-list">
         ${comments.map(commentItem)}
       </ol>
@@ -321,6 +322,13 @@ export function notFoundPage(res) {
   return layout(res, {
     title: 'Not found | Rumors', description: 'This rumour could not be found.', path: '/', robots: 'noindex',
     body: html`<div class="wrap narrow center"><h1>That rumour vanished.</h1><p>Maybe it was never true. <a href="/">See what Toronto is talking about</a>.</p></div>`,
+  });
+}
+
+export function tipsClosedPage(res) {
+  return layout(res, {
+    title: 'Tips are closed | Rumors', description: 'Rumors is not taking reader tips right now.', path: '/send-a-rumor', robots: 'noindex',
+    body: html`<div class="wrap narrow center"><h1>Tips are closed right now.</h1><p>Please check back soon. <a href="/">See the latest rumours</a>.</p></div>`,
   });
 }
 

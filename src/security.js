@@ -99,6 +99,11 @@ export function destroySession(req, res) {
   setCookie(res, '', 0);
 }
 
+/** Sign out every device of this admin except the one making the request. */
+export function destroyOtherSessions(req) {
+  db.prepare('DELETE FROM sessions WHERE user_id = ? AND id_hash <> ?').run(req.admin.id, sha256(parseCookies(req)[COOKIE] || ''));
+}
+
 export function loadSession(req, _res, next) {
   const token = parseCookies(req)[COOKIE];
   if (token) {

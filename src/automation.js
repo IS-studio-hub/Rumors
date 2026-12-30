@@ -17,8 +17,8 @@ import { deleteImage, imageUsage } from './images.js';
 import { aiEnabled, startDraft, jobFor } from './ai-writer.js';
 import { pruneFinds, KEEP_DAYS } from './radar.js';
 import { list } from './html.js';
-import { sendWeekly } from './notifications.js';
 import { STORED, categoriesOf, autoCategories } from './categories.js';
+import { sendWeekly } from './notifications.js';
 
 export const EXPIRE_DAYS = 30;
 export const MIN_ARTICLES = 30;
@@ -251,6 +251,14 @@ export async function pushTick(now = new Date()) {
   if (!r) return; // nothing published yet, or still sending
   setSetting('push_tries', `${week}:${tries}`);
   if (!r.failed || tries >= MAX_TRIES) setSetting('push_done_week', week);
+}
+
+/** Send this week's notification now (admin button). Devices that already had it this week are skipped. */
+export async function pushNow() {
+  const week = weekKey();
+  const r = await sendWeekly(week);
+  if (r && !r.failed) setSetting('push_done_week', week);
+  return r;
 }
 
 function dailyTick() {

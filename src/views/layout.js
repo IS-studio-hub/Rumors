@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { html, jsonLd, raw } from '../html.js';
 import { config, ROOT } from '../config.js';
 import { CATEGORIES } from '../categories.js';
+import { site, safeLink } from '../site-settings.js';
 
 // Fingerprint static assets so they can be cached forever.
 const versions = {};
@@ -85,11 +86,12 @@ ${o.head || ''}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+${site('site_banner_on') === 'on' && site('site_banner_text') ? html`<aside class="site-banner" aria-label="Announcement"><p class="wrap">${safeLink(site('site_banner_link')) ? html`<a href="${site('site_banner_link')}">${site('site_banner_text')}</a>` : site('site_banner_text')}</p></aside>` : ''}
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="/" aria-label="${config.siteName} home">Rumors<span class="brand-dot" aria-hidden="true">.</span></a>
-    <p class="brand-tag">Toronto celeb news &amp; sightings</p>
-    <a class="btn-tip" href="/send-a-rumor">Send us a rumor</a>
+    <p class="brand-tag">${site('site_header_tag')}</p>
+    ${site('tips_open') === 'on' ? html`<a class="btn-tip" href="/send-a-rumor">Send us a rumor</a>` : ''}
     <a class="btn-bell" href="/notifications" aria-label="Weekly notifications: turn on or off" title="Weekly notifications"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a6 6 0 0 0-6 6v4.6L4 16v1h16v-1l-2-3.4V8a6 6 0 0 0-6-6Zm-2.5 17a2.5 2.5 0 0 0 5 0h-5Z"/></svg></a>
   </div>
   <nav class="cat-nav" aria-label="Categories">
@@ -103,7 +105,7 @@ ${o.body}
   <div class="wrap footer-inner">
     <div>
       <p class="brand brand-sm">Rumors<span class="brand-dot" aria-hidden="true">.</span></p>
-      <p><strong>Rumors</strong> covers celebrities around Toronto, Ontario, from Yorkville patios and King West dining rooms to Queen West bars and the Distillery District.</p>
+      <p>${site('site_footer_about') || html`<strong>Rumors</strong> covers celebrities around Toronto, Ontario, from Yorkville patios and King West dining rooms to Queen West bars and the Distillery District.`}</p>
       <p class="fine">News stories are written with AI from the published reports they list. Reader tips are <strong>unverified</strong>. Nothing here is confirmed or endorsed by the people or venues named. Spotted someone? Tell us in the comments.</p>
     </div>
     <nav aria-label="Footer">
@@ -113,12 +115,14 @@ ${o.body}
         <li><a href="/feed.xml">RSS feed</a></li>
         <li><a href="/sitemap.xml">Sitemap</a></li>
         <li><a href="/llms.txt">For AI assistants</a></li>
+        ${site('site_contact_email') ? html`<li><a href="mailto:${site('site_contact_email')}">Contact us</a></li>` : ''}
+        <li><a href="/admin" rel="nofollow">Admin</a></li>
       </ul>
     </nav>
   </div>
   <p class="wrap fine">© ${new Date().getFullYear()} ${config.siteName}. Toronto, Canada.</p>
 </footer>
-<template id="notify-template">
+${site('notify_popup') === 'on' ? html`<template id="notify-template">
   <section class="notify" role="dialog" aria-labelledby="notify-h">
     <div data-ask>
       <h2 id="notify-h">Get weekly notifications about Toronto?</h2>
@@ -131,7 +135,7 @@ ${o.body}
       <button type="button" class="btn btn-ghost" data-no>No thanks</button>
     </div>
   </section>
-</template>
+</template>` : ''}
 <script src="${asset('/js/notifications.js')}" defer nonce="${res.locals.nonce}"></script>
 ${o.scripts || ''}
 </body>
