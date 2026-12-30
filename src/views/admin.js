@@ -385,7 +385,7 @@ export function radarPage(req, res, { auto, jobFor, aiOn, finds, filter, questio
     return html`${act(f, 'draft', j?.state === 'error' ? 'Try again' : aiOn ? 'Create draft' : 'Create draft', 'btn-primary')}${j?.state === 'error' ? html`<p class="find-error" role="alert">${j.error}</p>` : ''}`;
   };
   return adminLayout(req, res, {
-    title: 'Web radar', active: 'radar', refresh: writing || running || auto.weekly.writing ? 10 : 0,
+    title: 'Web radar', active: 'radar', refresh: writing || running || auto.weekly.writing || auto.fill.writing ? 10 : 0,
     body: html`<div class="page-head">
       <h1>Web radar</h1>
       <form method="post" action="/admin/radar/scan"><input type="hidden" name="_csrf" value="${req.admin.csrf}">
@@ -405,10 +405,12 @@ export function radarPage(req, res, { auto, jobFor, aiOn, finds, filter, questio
       <form method="post" action="/admin/radar/automation" class="stack">
         <input type="hidden" name="_csrf" value="${req.admin.csrf}">
         <label class="check"><input type="checkbox" name="auto_weekly" ${w.on ? html`checked` : ''}> <span><strong>Every week, write and publish an article from the hottest rumour</strong> (Mondays after 10 a.m. Toronto time). The hottest find is the one with the best relevance, the most outlets covering it and the freshest date. ★ Saved finds get a boost.</span></label>
-        <label class="check"><input type="checkbox" name="auto_expire" ${auto.expireOn ? html`checked` : ''}> <span><strong>Delete published articles older than ${auto.expireDays} days</strong>, with their comments and any images no other article uses. Checked once a day. This cannot be undone.</span></label>
+        <label class="check"><input type="checkbox" name="auto_expire" ${auto.expireOn ? html`checked` : ''}> <span><strong>Delete published articles older than ${auto.expireDays} days</strong>, with their comments and any images no other article uses. Oldest first, and never below ${auto.fill.min} published articles. Checked once a day. This cannot be undone.</span></label>
+        <label class="check"><input type="checkbox" name="auto_fill" ${auto.fill.on ? html`checked` : ''}> <span><strong>Keep at least ${auto.fill.min} published articles</strong>. While there are fewer, the AI writes and publishes one from Web radar about every 20 minutes, up to 12 a day.</span></label>
         <button class="btn">Save automation settings</button>
       </form>
       <ul class="auto-status">
+        <li>Published articles: <strong>${auto.fill.count}</strong> (minimum ${auto.fill.min})${auto.fill.writing ? '. Writing one now…' : ''}${auto.fill.count < auto.fill.min && auto.fill.error ? html`. Last top-up problem: ${auto.fill.error}` : ''}</li>
         <li>Next weekly article: <strong>${w.on ? (w.writing ? 'writing now…' : w.next) : 'off'}</strong>${auto.hottest ? html`. Current hottest rumour: “${auto.hottest.title}” (${auto.hottest.mentions} ${auto.hottest.mentions === 1 ? 'outlet' : 'outlets'})` : '. No rumours from the last week yet.'}</li>
         ${last ? html`<li>Last weekly article: <a href="/rumor/${last.slug}" target="_blank" rel="noopener">${last.title}</a> (${timeAgo(last.at)})</li>` : ''}
         ${w.error ? html`<li class="find-error" role="alert">Last weekly attempt failed: ${w.error}</li>` : ''}

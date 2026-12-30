@@ -2,14 +2,19 @@
 //  1. Weekly article: every Monday after 10 a.m. Toronto time, the hottest rumour of the past week
 //     on Web radar is written up by the AI writer and PUBLISHED automatically.
 //  2. Article expiry: once a day, published articles older than 30 days are deleted (their URLs
-//     then answer "410 Gone"), along with images no other article uses.
-// Both can be switched off in admin → Web radar → Automation. AUTOMATION_DISABLED=true turns off both.
+//     then answer "410 Gone"), along with images no other article uses. Oldest first, and never
+//     below MIN_ARTICLES published articles.
+//  3. Top-up: while fewer than MIN_ARTICLES are published, write and publish more from Web radar.
+// All can be switched off in admin → Web radar → Automation. AUTOMATION_DISABLED=true turns off all.
 import { db, getSetting, setSetting, tx } from './db.js';
 import { deleteImage, imageUsage } from './images.js';
 import { aiEnabled, startDraft, jobFor } from './ai-writer.js';
 import { pruneFinds, KEEP_DAYS } from './radar.js';
+import { list } from './html.js';
 
 export const EXPIRE_DAYS = 30;
+export const MIN_ARTICLES = 30;
+const FILL_PER_DAY = 12; // top-up attempts a day, so a problem can't run up the AI bill
 const WEEKLY_DAY = 1; // Monday
 const WEEKLY_HOUR = 10;
 const MAX_TRIES = 3;
@@ -33,15 +38,16 @@ function weekKey(d = new Date()) {
 // ---------- 1. Weekly article ----------
 
 /** Hottest find of the last week: relevance + how many outlets covered it + freshness. */
-export function hottestFind() {
+function rankedFinds() {
   const rows = db.prepare(`SELECT * FROM web_finds WHERE status IN ('new','saved') AND article_id IS NULL AND celebrities <> ''
     AND COALESCE(published_at, found_at) >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-${KEEP_DAYS} days')`).all();
   const heat = (f) => {
     const ageDays = (Date.now() - new Date(f.published_at || f.found_at).getTime()) / 864e5;
     return f.score + 2 * Math.min(f.mentions || 1, 8) + (f.status === 'saved' ? 3 : 0) - ageDays * 0.5;
   };
-  return rows.sort((a, b) => heat(b) - heat(a))[0] || null;
+  return rows.sort((a, b) => heat(b) - heat(a));
 }
+export const hottestFind = () => rankedFinds()[0] || null;
 
 export function weeklyStatus() {
   return {
@@ -59,6 +65,7 @@ export function weeklyStatus() {
 export function runWeekly(trigger = 'schedule') {
   if (!aiEnabled()) { setSetting('weekly_last_error', 'No AI key set (OPENAI_API_KEY or ANTHROPIC_API_KEY).'); return 'No AI key is set, so the weekly article can’t be written.'; }
   if (jobFor('weekly')?.state === 'writing') return 'This week’s article is already being written.';
+  if (jobFor('fill')?.state === 'writing') return 'Another article is being written. Try again in a few minutes.';
   const f = hottestFind();
   if (!f) { setSetting('weekly_last_error', `No rumour from the last ${KEEP_DAYS} days to write about.`); return 'No rumours from the last week to write about yet.'; }
   const week = weekKey();
@@ -99,9 +106,12 @@ function weeklyTick() {
 
 // ---------- 2. Article expiry ----------
 
+export const publishedCount = () => db.prepare("SELECT COUNT(*) n FROM articles WHERE status = 'published'").get().n;
+
 export function expireArticles() {
   const old = db.prepare(`SELECT id, slug, title, cover_image_id, body FROM articles WHERE status = 'published'
-    AND published_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-${EXPIRE_DAYS} days')`).all();
+    AND published_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-${EXPIRE_DAYS} days')
+    ORDER BY published_at LIMIT ?`).all(Math.max(0, publishedCount() - MIN_ARTICLES));
   for (const a of old) {
     const imgs = new Set([a.cover_image_id, ...[...a.body.matchAll(/\(image:(\d+)\)/g)].map((m) => Number(m[1]))].filter(Boolean));
     tx(() => {
@@ -116,7 +126,49 @@ export function expireArticles() {
 }
 
 export const expiringSoon = (days = 7) => db.prepare(`SELECT id, title, published_at FROM articles WHERE status = 'published'
-  AND published_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-${EXPIRE_DAYS - days} days') ORDER BY published_at`).all();
+  AND published_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-${EXPIRE_DAYS - days} days') ORDER BY published_at LIMIT ?`).all(Math.max(0, publishedCount() - MIN_ARTICLES));
+
+// ---------- 3. Top-up to MIN_ARTICLES ----------
+
+/** Best find for a top-up: prefer celebrities without a published story, so the site stays varied. */
+function fillFind() {
+  const covered = new Set(db.prepare("SELECT celebrities FROM articles WHERE status = 'published'").all().flatMap((a) => list(a.celebrities)).map((c) => c.toLowerCase()));
+  const finds = rankedFinds();
+  return finds.find((f) => !list(f.celebrities).some((c) => covered.has(c.toLowerCase()))) || finds[0] || null;
+}
+
+export function fillStatus() {
+  return { on: isOn('auto_fill'), count: publishedCount(), min: MIN_ARTICLES, error: getSetting('fill_last_error'), writing: jobFor('fill')?.state === 'writing' };
+}
+
+function fillTick() {
+  if (!isOn('auto_fill') || !aiEnabled() || publishedCount() >= MIN_ARTICLES) return;
+  if (['weekly', 'fill'].some((k) => jobFor(k)?.state === 'writing')) return;
+  const { date } = toronto();
+  const [d, n] = getSetting('fill_tries').split(':');
+  const tries = d === date ? Number(n) : 0;
+  if (tries >= FILL_PER_DAY) return;
+  const f = fillFind();
+  if (!f) { setSetting('fill_last_error', 'No unused rumours on Web radar. Trying again after the next scan.'); return; }
+  setSetting('fill_tries', `${date}:${tries + 1}`);
+  const before = f.status;
+  db.prepare("UPDATE web_finds SET status = 'saved' WHERE id = ?").run(f.id); // keep it while writing
+  startDraft('fill', { kind: 'radar', title: f.title, url: f.url, source: f.source, snippet: f.snippet, published_at: f.published_at, celebrity: f.celebrities, place: f.places }, {
+    onDone: (articleId) => {
+      const now = new Date().toISOString();
+      tx(() => {
+        db.prepare("UPDATE articles SET status = 'published', published_at = ?, updated_at = ? WHERE id = ?").run(now, now, articleId);
+        db.prepare("UPDATE web_finds SET status = 'used', article_id = ? WHERE id = ?").run(articleId, f.id);
+      });
+      setSetting('fill_last_error', '');
+      console.log(`Top-up article published (${publishedCount()} of ${MIN_ARTICLES}).`);
+    },
+    onError: (msg) => {
+      db.prepare("UPDATE web_finds SET status = ? WHERE id = ? AND status = 'saved'").run(before, f.id);
+      setSetting('fill_last_error', msg);
+    },
+  });
+}
 
 function dailyTick() {
   const today = toronto().date;
@@ -126,11 +178,12 @@ function dailyTick() {
   if (isOn('auto_expire')) expireArticles();
 }
 
+export function automationTick() {
+  try { dailyTick(); weeklyTick(); fillTick(); } catch (e) { console.error('Automation tick failed:', e); }
+}
+
 export function startAutomation() {
   if (disabled()) { console.log('Automation is off (AUTOMATION_DISABLED=true).'); return; }
-  const tick = () => {
-    try { dailyTick(); weeklyTick(); } catch (e) { console.error('Automation tick failed:', e); }
-  };
-  setTimeout(tick, 60_000).unref();
-  setInterval(tick, 20 * 60 * 1000).unref();
+  setTimeout(automationTick, 60_000).unref();
+  setInterval(automationTick, 20 * 60 * 1000).unref();
 }

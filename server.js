@@ -12,11 +12,12 @@ import { router as seoRouter } from './src/routes/seo.js';
 import { router as adminRouter } from './src/routes/admin.js';
 import { router as publicRouter } from './src/routes/public.js';
 import { startRadarSchedule } from './src/radar.js';
-import { importContentIfEmpty } from './src/import-content.js';
+import { importContentIfEmpty, restoreExpiredOriginals } from './src/import-content.js';
 import { startAutomation } from './src/automation.js';
 
 await ensureBrandAssets();
 importContentIfEmpty();
+restoreExpiredOriginals();
 if (config.isProd) { // sample comments are for local testing only
   const n = clearSampleComments();
   if (n) console.log(`Removed ${n} sample comments.`);
